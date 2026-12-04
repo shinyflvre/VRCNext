@@ -2594,7 +2594,7 @@
   "clock.time_locale": "en-GB",
   "settings.launch.auto_start_windows_desc": "Windows가 실행될 때 VRCNext가 자동으로 실행됩니다. 시스템 트레이에서 시작됩니다.",
   "settings.system.hide_in_tray": "시스템 트레이에 숨기기",
-  "settings.system.hide_in_tray_desc": "VRCNext를 닫을 때 종료하는 대신 시스템 트레이로 숨깁니다. 트레이 아이콘을 눌러 창을 복원하세요.",
+  "settings.system.hide_in_tray_desc": "VRCNext를 닫을 때(X) 종료하는 대신 시스템 트레이로 숨깁니다. 트레이 아이콘을 눌러 창을 복원하세요.",
   "settings.system.tray.title": "시스템 트레이",
   "settings.system.tray.notifications": "시스템 트레이에서 알림 표시",
   "settings.system.tray.notifications_desc": "VRCNext가 시스템 트레이에 숨겨진 동안 VRChat 알림을 수신하면 알림을 표시합니다.",
