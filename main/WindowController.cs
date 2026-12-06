@@ -219,11 +219,13 @@ public class WindowController
         if (IsIconic(hWnd))
         {
             ShowWindow(hWnd, SW_RESTORE);
+            RefreshWebView(window);
             SetForegroundWindow(hWnd);
         }
         else if (!IsWindowVisible(hWnd))
         {
             ShowWindow(hWnd, SW_SHOW);
+            RefreshWebView(window);
             SetForegroundWindow(hWnd);
         }
         else
@@ -237,9 +239,16 @@ public class WindowController
         var window = _core.Window;
         if (window == null) return;
         var hWnd = window.WindowHandle;
-        if (IsIconic(hWnd)) ShowWindow(hWnd, SW_RESTORE);
-        else if (!IsWindowVisible(hWnd)) ShowWindow(hWnd, SW_SHOW);
+        if (IsIconic(hWnd)) { ShowWindow(hWnd, SW_RESTORE); RefreshWebView(window); }
+        else if (!IsWindowVisible(hWnd)) { ShowWindow(hWnd, SW_SHOW); RefreshWebView(window); }
         SetForegroundWindow(hWnd);
+    }
+
+    private static void RefreshWebView(Photino.NET.PhotinoWindow window)
+    {
+        try { window.SuspendResources(Photino.NET.PhotinoSuspendableResources.Rendering)
+                    .ResumeResources(Photino.NET.PhotinoSuspendableResources.Rendering); }
+        catch { }
     }
 #else
     public void SetHideFromTaskbar(bool hide) => _minimizeToTray = hide;
