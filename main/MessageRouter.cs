@@ -3651,6 +3651,18 @@ public partial class AppShell
                     });
                     break;
 
+                case "vrcGetStore":
+                {
+                    var stId = msg["storeId"]?.ToString() ?? "";
+                    if (string.IsNullOrEmpty(stId)) break;
+                    _ = Task.Run(async () =>
+                    {
+                        var stListings = await _core.Economy.GetStoreListingsAsync(stId);
+                        Invoke(() => SendToJS("vrcStore", new { storeId = stId, ok = stListings != null, listings = stListings ?? new JArray() }));
+                    });
+                    break;
+                }
+
                 case "vrcGetMessageTemplates":
                 case "vrcUpdateMessageTemplate":
                 case "vrcRespondToNotification":

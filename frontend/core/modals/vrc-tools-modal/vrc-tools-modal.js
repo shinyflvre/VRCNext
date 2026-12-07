@@ -1102,3 +1102,82 @@ function phRender() {
     list.innerHTML = pageRows.map(isPurchases ? _phPurchaseRowHtml : _phCreditRowHtml).join('');
     setMiniPaginator('phPaginatorBar', buildMiniPaginator(_phPage, totalPages, 'phGoPage'));
 }
+
+const STORE_DURATION_UNITS = ['day', 'week', 'month', 'year'];
+const _storeCache = {};
+const _storePending = new Set();
+
+function storeTabHtml(storeId) {
+    return `<div style="display:flex;align-items:center;gap:8px;margin-top:4px;margin-bottom:8px;">
+        <div style="flex:1;min-width:0;font-size:calc(11px + var(--fs-off, 0px));color:var(--tx2);">${esc(t('store.hint', 'To buy, use VRChat or the VRChat website.'))}</div>
+        <button class="vrcn-button" onclick="loadStoreListings('${jsq(storeId)}',true)" title="${esc(t('common.refresh', 'Refresh'))}" style="flex-shrink:0;"><span class="msi" style="font-size:14px;">refresh</span></button>
+    </div>
+    <div class="mt-list" data-store-id="${esc(storeId)}"></div>`;
+}
+
+function loadStoreListings(storeId, force) {
+    if (!storeId) return;
+    if (force || !_storeCache[storeId]?.listings) {
+        delete _storeCache[storeId];
+        if (!_storePending.has(storeId)) {
+            _storePending.add(storeId);
+            sendToCS({ action: 'vrcGetStore', storeId });
+        }
+    }
+    _storeRender(storeId);
+}
+
+function onStoreListings(payload) {
+    const storeId = payload?.storeId || '';
+    if (!storeId) return;
+    _storePending.delete(storeId);
+    _storeCache[storeId] = payload.ok ? { listings: payload.listings || [] } : { failed: true };
+    _storeRender(storeId);
+}
+
+function _storeRender(storeId) {
+    const entry = _storeCache[storeId];
+    let html;
+    if (entry?.listings) {
+        html = entry.listings.length
+            ? entry.listings.map(_storeRowHtml).join('')
+            : `<div class="mt-empty">${esc(t('store.empty', 'Nothing for sale here'))}</div>`;
+    } else if (entry?.failed) {
+        html = `<div class="mt-empty">${esc(t('store.load_failed', 'Could not load the store'))}</div>`;
+    } else {
+        html = `<div class="mt-empty">${esc(t('common.loading', 'Loading...'))}</div>`;
+    }
+    document.querySelectorAll(`[data-store-id="${CSS.escape(storeId)}"]`).forEach(el => { el.innerHTML = html; });
+}
+
+function _storeDurationLabel(listing) {
+    const count = Number(listing.duration) || 0;
+    const rawUnit = String(listing.durationType || '');
+    const unit = rawUnit.toLowerCase().replace(/s$/, '');
+    if (count <= 0 || !unit) return '';
+    if (!STORE_DURATION_UNITS.includes(unit)) return `${count} ${rawUnit}`;
+    const form = count === 1 ? 'one' : 'other';
+    return tf(`store.duration.${unit}.${form}`, { count }, count === 1 ? `{count} ${unit}` : `{count} ${unit}s`);
+}
+
+function _storeRowHtml(listing) {
+    const price = Number(listing.priceTokens) || 0;
+    const type = listing.listingType || '';
+    const typeLabel = PH_KNOWN_TYPES.includes(type) ? t(`purchase_history.type.${type}`, _toolHumanize(type)) : _toolHumanize(type);
+    const meta = [typeLabel, _storeDurationLabel(listing)].filter(Boolean).join(' · ');
+    const desc = String(listing.description || '').trim();
+    const shortDesc = desc.length > 120 ? desc.slice(0, 120).trimEnd() + '…' : desc;
+    const vrcPlus = listing.vrcPlusDiscountPrice;
+    const vrcPlusLabel = price > 0 && typeof vrcPlus === 'number' && vrcPlus !== price
+        ? tf('store.vrcplus_price', { price: _phFormatCredits(vrcPlus) }, '{price} with VRC+')
+        : '';
+    return `<div class="fd-group-card" style="margin-bottom:0;cursor:default;">
+        ${_toolThumbHtml(listing.imageUrl, 'sell', false)}
+        <div class="fd-group-card-info">
+            <div class="fd-group-card-name">${esc(listing.displayName || listing.id || '')}</div>
+            ${meta ? `<div class="fd-group-card-meta">${esc(meta)}</div>` : ''}
+            ${shortDesc ? `<div class="fd-group-card-meta"${shortDesc !== desc ? ` title="${esc(desc)}"` : ''}>${esc(shortDesc)}</div>` : ''}
+        </div>
+        ${_phPriceHtml(price > 0 ? _phFormatCredits(price) : t('purchase_history.free', 'Free'), vrcPlusLabel)}
+    </div>`;
+}

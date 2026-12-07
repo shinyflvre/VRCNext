@@ -266,11 +266,13 @@ function renderWorldSearchDetail(w) {
     window._currentWorldDetailFull = w;
     _ciWorld = { id: w.id, name: w.name, thumb };
     const hasWorldPhotos = typeof libraryFiles !== 'undefined' && libraryFiles.some(x => x.worldId === wid);
+    const wdStoreId = String((wid && _wdRawJsonCache[wid]?.storeId) || '');
 
     const tabsHtml = `<div class="fd-tabs" style="margin-bottom:14px;">
         <button class="fd-tab active" onclick="switchWdTab('info',this)">${t('worlds.tabs.info', 'Info')}</button>
         <button class="fd-tab" onclick="switchWdTab('instances',this)">${t('worlds.tabs.instances_label', 'Instances')} <span class="vrcn-badge fd-tab-badge">${allInstances.length}</span></button>
         ${hasWorldPhotos ? `<button class="fd-tab" onclick="switchWdTab('photos',this)">${t('worlds.tabs.photos', 'Photos')}</button>` : ''}
+        ${wdStoreId ? `<button class="fd-tab" onclick="switchWdTab('store',this)">${t('store.title', 'Store')}</button>` : ''}
         ${isOwnWorld ? `<button class="fd-tab" onclick="switchWdTab('insights',this)">${t('worlds.tabs.insights', 'Insights')}</button>` : ''}
         <button class="fd-tab" onclick="switchWdTab('json',this)">Json</button>
     </div>`;
@@ -393,6 +395,7 @@ function renderWorldSearchDetail(w) {
             ${instancesHtml}
         </div>`;
     const wdPhotosTab = `<div id="wdTabPhotos" style="display:none;"><div id="wdPhotosGrid"></div><div id="wdPhotosPaginatorBar" class="mini-paginator"></div></div>`;
+    const wdStoreTab = wdStoreId ? `<div id="wdTabStore" style="display:none;">${storeTabHtml(wdStoreId)}</div>` : '';
     const wdInsightsTab = isOwnWorld ? `<div id="wdTabInsights" style="display:none;"><div id="wiContainer"></div></div>` : '';
     const wdJsonTab = `<div id="wdTabJson" style="display:none;"><div class="json-viewer">${jsonHighlight((w.id && _wdRawJsonCache[w.id]) || {})}</div></div>`;
 
@@ -412,7 +415,7 @@ function renderWorldSearchDetail(w) {
         const wdRightHtml = `<div class="fd-right"><div class="fd-right-scroll">
             ${tabsHtml}
             <div id="wdTabInfo">${wdInfoCompactRight}</div>
-            ${wdInstancesTab}${wdPhotosTab}${wdInsightsTab}${wdJsonTab}
+            ${wdInstancesTab}${wdPhotosTab}${wdStoreTab}${wdInsightsTab}${wdJsonTab}
         </div></div>`;
         el.innerHTML = `${wdHeaderActions}<div class="fd-layout">${wdLeftHtml}${wdRightHtml}</div>`;
     }
@@ -429,7 +432,7 @@ function renderWorldSearchDetail(w) {
     if (wid) { _wdInstanceHistory = []; sendToCS({ action: 'getTimelineForWorld', worldId: wid }); }
     if (wid) sendToCS({ action: 'vrcGetWorldManageInfo', worldId: wid, own: !!isOwnWorld });
     if (_wdCurrentTab !== 'info') {
-        if (_wdCurrentTab === 'photos' && !hasWorldPhotos) {
+        if ((_wdCurrentTab === 'photos' && !hasWorldPhotos) || (_wdCurrentTab === 'store' && !wdStoreId)) {
             _wdCurrentTab = 'info';
         } else {
             const activeTabBtn = el.querySelector(`.fd-tab[onclick*="'${_wdCurrentTab}'"]`);
@@ -590,17 +593,23 @@ function switchWdTab(tab, btn) {
         const info      = document.getElementById('wdTabInfo');
         const instances = document.getElementById('wdTabInstances');
         const photos    = document.getElementById('wdTabPhotos');
+        const store     = document.getElementById('wdTabStore');
         const insights  = document.getElementById('wdTabInsights');
         const jsonEl    = document.getElementById('wdTabJson');
         if (info)      info.style.display      = tab === 'info'      ? '' : 'none';
         if (instances) instances.style.display = tab === 'instances' ? '' : 'none';
         if (photos)    photos.style.display    = tab === 'photos'    ? '' : 'none';
+        if (store)     store.style.display     = tab === 'store'     ? '' : 'none';
         if (insights)  insights.style.display  = tab === 'insights'  ? '' : 'none';
         if (jsonEl)    jsonEl.style.display    = tab === 'json'      ? '' : 'none';
         document.querySelectorAll('#detailModalContent .fd-tab').forEach(t => t.classList.remove('active'));
         if (btn) btn.classList.add('active');
         if (tab === 'insights' && _wdCurrentWorldId) {
             wiLoadInsights(_wdCurrentWorldId);
+        }
+        if (tab === 'store') {
+            const storeList = document.querySelector('#wdTabStore [data-store-id]');
+            if (storeList) loadStoreListings(storeList.dataset.storeId);
         }
     });
 }

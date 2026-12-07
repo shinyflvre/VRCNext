@@ -1365,6 +1365,9 @@ case 'vrcNews':
             case 'vrcCreditActivity':
                 if (typeof onCreditActivity === 'function') onCreditActivity(payload);
                 break;
+            case 'vrcStore':
+                if (typeof onStoreListings === 'function') onStoreListings(payload);
+                break;
             case 'vrcMessageTemplateResult':
                 if (typeof onMessageTemplateResult === 'function') onMessageTemplateResult(payload);
                 break;

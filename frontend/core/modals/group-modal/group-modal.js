@@ -478,6 +478,8 @@ function renderGroupDetail(g) {
         { key: 'gallery', label: t('groups.tabs.gallery', 'Gallery') },
         { key: 'members', label: t('groups.tabs.members', 'Members') },
     ];
+    const gdStoreId = String((g.id && _gdRawJsonCache[g.id]?.storeId) || '');
+    if (gdStoreId)        tabs.push({ key: 'store', label: t('store.title', 'Store') });
     if (g.canManageRoles) tabs.push({ key: 'roles', label: t('groups.tabs.roles', 'Roles') });
     if (g.canBan)         tabs.push({ key: 'banned', label: t('groups.tabs.banned', 'Banned') });
     if (g.canViewAudit)   tabs.push({ key: 'logs', label: t('groups.tabs.logs', 'Logs') });
@@ -493,6 +495,7 @@ function renderGroupDetail(g) {
         <div id="gdTabInstances" style="display:none;">${instancesTab}</div>
         <div id="gdTabGallery" style="display:none;">${galleryTab}</div>
         <div id="gdTabMembers" style="display:none;">${membersTab}</div>
+        ${gdStoreId ? `<div id="gdTabStore" style="display:none;">${storeTabHtml(gdStoreId)}</div>` : ''}
         ${g.canManageRoles ? `<div id="gdTabRoles" style="display:none;">${rolesTab}</div>` : ''}
         ${g.canBan ? `<div id="gdTabBanned" style="display:none;">${bannedTab}</div>` : ''}
         ${g.canViewAudit ? `<div id="gdTabLogs" style="display:none;">${_buildLogsTab()}</div>` : ''}
@@ -582,6 +585,7 @@ function applyGroupDetailTranslations(g) {
         ['instances', 'groups.tabs.live', 'Live'],
         ['gallery', 'groups.tabs.gallery', 'Gallery'],
         ['members', 'groups.tabs.members', 'Members'],
+        ['store', 'store.title', 'Store'],
         ['roles', 'groups.tabs.roles', 'Roles'],
         ['banned', 'groups.tabs.banned', 'Banned'],
     ];
@@ -866,7 +870,7 @@ function _gdPaintInstanceHistory() {
 function switchGdTab(tab, btn) {
     const box = document.querySelector('#modalDetail .modal-box');
     animateModalBox(box, () => {
-        ['Info','Posts','Events','Instances','Gallery','Members','Roles','Banned','Logs','Json'].forEach(t => {
+        ['Info','Posts','Events','Instances','Gallery','Members','Store','Roles','Banned','Logs','Json'].forEach(t => {
             const el = document.getElementById('gdTab' + t);
             if (el) el.style.display = t.toLowerCase() === tab ? '' : 'none';
         });
@@ -875,6 +879,10 @@ function switchGdTab(tab, btn) {
     });
     if (tab === 'banned' && !window._gdBannedLoaded) loadGroupBans();
     if (tab === 'logs'   && !window._gdLogsLoaded)   loadGroupLogs(true);
+    if (tab === 'store') {
+        const storeList = document.querySelector('#gdTabStore [data-store-id]');
+        if (storeList) loadStoreListings(storeList.dataset.storeId);
+    }
 }
 
 function _switchGdTabByKey(key) {
