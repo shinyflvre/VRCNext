@@ -211,6 +211,7 @@ const TL_NOTIF_TYPE_META = {
     'moderation.warning.group': { key: 'timeline.notif.group_warning', fallback: 'Group Warning' },
     'promo.redeem': { key: 'timeline.notif.promo_redeemed', fallback: 'Promo Redeemed' },
     'vrcplus.gift': { key: 'timeline.notif.vrcplus_gift', fallback: 'VRC+ Gift' },
+    'hypetrain.reward': { key: 'timeline.notif.hypetrain_reward', fallback: 'Hypetrain Reward' },
 };
 
 function tlDateLocale() {
