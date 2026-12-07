@@ -2597,7 +2597,7 @@
   "clock.time_locale": "en-GB",
   "settings.launch.auto_start_windows_desc": "VRCNext launches automatically when Windows starts. It will appear in the system tray.",
   "settings.system.hide_in_tray": "Hide in System Tray",
-  "settings.system.hide_in_tray_desc": "When closing VRCNext, it minimizes to the system tray instead of exiting. Click the tray icon to restore the window.",
+  "settings.system.hide_in_tray_desc": "When closing (X) VRCNext, it hides to the system tray instead of exiting. Click the tray icon to restore the window.",
   "settings.system.tray.title": "System Tray",
   "settings.system.tray.notifications": "Show notifications on system tray",
   "settings.system.tray.notifications_desc": "Displays a notification when a new VRChat notification arrives while VRCNext is hidden in the system tray.",
