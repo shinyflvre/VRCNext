@@ -225,7 +225,8 @@ function pinsOpen(type, id) {
             if (typeof openEventDetail === 'function') openEventDetail(pin.ownerId || '', pin.id);
             break;
         case 'feature':
-            if (typeof showTab === 'function' && typeof pin.tab === 'number') showTab(pin.tab);
+            if (typeof NAV_ITEMS_DEF !== 'undefined' && NAV_ITEMS_DEF[pin.id]?.open) navOpenItem(pin.id);
+            else if (typeof showTab === 'function' && typeof pin.tab === 'number') showTab(pin.tab);
             break;
     }
 }

@@ -86,8 +86,7 @@ function applyTranslationRerenders() {
     if (typeof renderFontGrid === 'function') renderFontGrid();
     document.querySelectorAll('select').forEach(el => el._vnRefresh && el._vnRefresh());
     if (typeof renderFolders === 'function' && settings?.folders) renderFolders(settings.folders);
-    if (typeof renderExtraExeDesktop === 'function' && settings?.extraExeDesktop) renderExtraExeDesktop(settings.extraExeDesktop);
-    if (typeof renderExtraExeVR === 'function' && settings?.extraExeVR) renderExtraExeVR(settings.extraExeVR);
+    if (typeof astRender === 'function') astRender();
     if (typeof renderWebhookCards === 'function') renderWebhookCards(settings?.webhooks || settings?.Webhooks || []);
     if (typeof updateCurrentPageTitle === 'function') updateCurrentPageTitle();
     if (typeof updateClock === 'function') updateClock();

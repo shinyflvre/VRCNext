@@ -671,6 +671,8 @@ public partial class AppShell
                 }
 
                 case "browseExe":
+                case "autoStartAppsGet":
+                case "autoStartAppsSave":
                 case "browseDashBg":
                 case "vrcLoadDashBg":
                 case "vrcRandomDashBg":

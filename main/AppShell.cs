@@ -196,6 +196,7 @@ public partial class AppShell
         MigrationHelper.MigrateCachesToSubdir();               // moves 5 cache JSONs from root → Caches/
         MigrationHelper.MigrateBuiltInDashboardTheme(_settings); // removes AppData copy; now hardcoded in index.html
         MigrationHelper.MigrateAutoStartShortcuts(_settings);
+        MigrationHelper.MigrateAutoStartApps(_settings);
         if (_settings.MemoryTrimEnabled) _memTrim.SetEnabled(true);
         MigrateAudioDeviceSelections();
         WindowsFixes.Log = s => SendToJS("log", new { msg = s, color = "sec" });

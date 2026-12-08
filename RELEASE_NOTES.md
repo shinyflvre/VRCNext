@@ -2,6 +2,12 @@
 
 ## Changes
 * Added a **Store** tab to world and group details that shows the items for sale with their prices.
+* Startup apps moved from **Settings** to the new **Autostarts** tool in **Tools > Automation** and the sidebar.
+* Each autostart app now has its own name, mode (Desktop, VR or both) and launch delay.
+* Each autostart app can start every time or only if it is not running yet.
+* Each autostart app can keep running or close when VRChat closes.
+* **Stop VRCNext tools when VRChat closes** is now in **Autostarts** and only affects VRCNext tools.
+* Your existing startup apps are moved to **Autostarts** automatically.
 
 ## Fixed Bugs
 * Fixed Hypetrain Reward notifications showing an untranslated type name in the **Timeline**.

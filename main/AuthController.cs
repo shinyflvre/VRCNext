@@ -552,6 +552,55 @@ public class AuthController
                 }
                 break;
 
+            case "autoStartAppsGet":
+                SendAutoStartApps();
+                break;
+
+            case "autoStartAppsSave":
+                {
+                    if (msg["apps"] is JArray astArr)
+                    {
+                        var astApps = new List<AppSettings.AutoStartApp>();
+                        var astIds  = new HashSet<string>(StringComparer.Ordinal);
+                        foreach (var astTok in astArr.OfType<JObject>().Take(100))
+                        {
+                            var astApp = new AppSettings.AutoStartApp
+                            {
+                                Id           = astTok["id"]?.ToString() ?? "",
+                                Enabled      = astTok["enabled"]?.Value<bool?>() ?? true,
+                                Name         = astTok["name"]?.ToString() ?? "",
+                                Target       = astTok["target"]?.ToString() ?? "",
+                                Scope        = astTok["scope"]?.ToString() ?? "",
+                                RunPolicy    = astTok["runPolicy"]?.ToString() ?? "",
+                                StopPolicy   = astTok["stopPolicy"]?.ToString() ?? "",
+                                DelaySeconds = astTok["delaySeconds"]?.Value<int?>() ?? 0,
+                            };
+                            astApp.Normalize();
+                            if (!astIds.Add(astApp.Id)) { astApp.Id = Guid.NewGuid().ToString("N"); astIds.Add(astApp.Id); }
+                            astApps.Add(astApp);
+                        }
+                        var astSafe = new HashSet<string>(FilterStartupAppsLogged(astApps.Select(a => a.Target).ToList()), StringComparer.OrdinalIgnoreCase);
+                        astApps = astApps.Where(a => astSafe.Contains(a.Target)).ToList();
+
+                        static List<string> AstTargets(IEnumerable<AppSettings.AutoStartApp> apps, bool vr) =>
+                            apps.Where(a => a.Scope == AppSettings.AutoStartApp.ScopeAll
+                                         || a.Scope == (vr ? AppSettings.AutoStartApp.ScopeVr : AppSettings.AutoStartApp.ScopeDesktop))
+                                .Select(a => a.Target)
+                                .Distinct(StringComparer.OrdinalIgnoreCase)
+                                .ToList();
+                        var astOld = _core.Settings.AutoStartApps;
+                        bool astDesktopChanged = !AstTargets(astOld, false).SequenceEqual(AstTargets(astApps, false), StringComparer.OrdinalIgnoreCase);
+                        bool astVrChanged      = !AstTargets(astOld, true).SequenceEqual(AstTargets(astApps, true), StringComparer.OrdinalIgnoreCase);
+                        _core.Settings.AutoStartApps = astApps;
+                        if (astDesktopChanged) AutoStartShortcutHelper.Sync(AstTargets(astApps, false), vr: false);
+                        if (astVrChanged)      AutoStartShortcutHelper.Sync(AstTargets(astApps, true),  vr: true);
+                    }
+                    var astStopTools = msg["stopTools"]?.Value<bool?>();
+                    if (astStopTools.HasValue) _core.Settings.CloseWithVrc = astStopTools.Value;
+                    _core.Settings.Save();
+                }
+                break;
+
             case "browseDashBg":
                 {
                     var r = Dialog.FileOpen("png,jpg,jpeg,bmp,webp,gif,mp4");
@@ -2127,30 +2176,6 @@ public class AuthController
             if (relayEnabledFoldersToken != null)
                 _core.Settings.RelayEnabledFolders = relayEnabledFoldersToken.ToObject<List<string>>();
 
-            var extraExe = data["extraExe"]?.ToObject<List<string>>();
-            if (extraExe != null) _core.Settings.ExtraExe = PathSafety.FilterStartupApps(extraExe);
-
-            var extraExeDesktop = data["extraExeDesktop"]?.ToObject<List<string>>();
-            if (extraExeDesktop != null)
-            {
-                extraExeDesktop = FilterStartupAppsLogged(extraExeDesktop);
-                bool desktopChanged = !_core.Settings.ExtraExeDesktop.SequenceEqual(extraExeDesktop);
-                _core.Settings.ExtraExeDesktop = extraExeDesktop;
-                if (desktopChanged) AutoStartShortcutHelper.Sync(extraExeDesktop, vr: false);
-            }
-
-            var extraExeVR = data["extraExeVR"]?.ToObject<List<string>>();
-            if (extraExeVR != null)
-            {
-                extraExeVR = FilterStartupAppsLogged(extraExeVR);
-                bool vrChanged = !_core.Settings.ExtraExeVR.SequenceEqual(extraExeVR);
-                _core.Settings.ExtraExeVR = extraExeVR;
-                if (vrChanged) AutoStartShortcutHelper.Sync(extraExeVR, vr: true);
-            }
-
-            _core.Settings.CloseWithVrc = data["closeWithVrc"]?.Value<bool>() ?? false;
-            _core.Settings.StartAlwaysWithVrc = data["startAlwaysWithVrc"]?.Value<bool>() ?? true;
-
             // Credentials are no longer accepted through saveSettings, login runs through the Accounts tab.
 
             // Space Flight settings
@@ -2553,6 +2578,25 @@ public class AuthController
         }
         else if (File.Exists(file)) File.Delete(file);
 #endif
+    }
+
+    private void SendAutoStartApps()
+    {
+        _core.SendToJS("autoStartApps", new
+        {
+            stopTools = _core.Settings.CloseWithVrc,
+            apps = _core.Settings.AutoStartApps.Select(a => new
+            {
+                id           = a.Id,
+                enabled      = a.Enabled,
+                name         = a.Name,
+                target       = a.Target,
+                scope        = a.Scope,
+                runPolicy    = a.RunPolicy,
+                stopPolicy   = a.StopPolicy,
+                delaySeconds = a.DelaySeconds,
+            }),
+        });
     }
 
     private List<string> FilterStartupAppsLogged(List<string> apps)

@@ -214,36 +214,6 @@
     margin-bottom: 12px;
 }
 
-.exe-list {
-    background: var(--bg-input);
-    border-radius: 6px;
-    padding: 8px;
-    margin-bottom: 8px;
-    min-height: 40px;
-    max-height: 100px;
-    overflow-y: auto;
-}
-
-.exe-item {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 4px 8px;
-    font-size: calc(11px + var(--fs-off, 0px));
-    color: var(--tx2);
-    border-radius: 4px;
-}
-
-.exe-item:hover {
-    background: var(--bg-hover);
-}
-
-.exe-remove { color: var(--tx2); padding: 0 4px; }
-
-.exe-remove:hover {
-    color: var(--err);
-}
-
 /* Flat / Line design preview */
 
 /* Dashboard background preview */
