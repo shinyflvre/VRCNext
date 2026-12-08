@@ -2921,7 +2921,6 @@
   "settings.language.restart_hint": "Після зміни мови рекомендується перезапустити застосунок.",
   "settings.launch.add_app": "Додати програму",
   "nav.autostarts": "Автозапуск",
-  "autostarts.desc": "Програми з цього списку запускаються разом із VRChat, незалежно від того, як було запущено VRChat.",
   "autostarts.stop_tools": "Зупиняти інструменти VRCNext після закриття VRChat",
   "autostarts.stop_tools_desc": "Зупиняє запущені інструменти VRCNext, наприклад Chatbox, Media Relay або Space Flight. Програми зі списку дотримуються власного налаштування.",
   "autostarts.apps": "Програми",

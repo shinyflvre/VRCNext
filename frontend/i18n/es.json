@@ -1193,7 +1193,6 @@
   "settings.launch.apps_vr_desc": "Aplicaciones que se inician al abrir VRChat en modo VR.",
   "settings.launch.add_app": "Añadir aplicación",
   "nav.autostarts": "Inicio automático",
-  "autostarts.desc": "Las aplicaciones de esta lista se inician cuando se inicia VRChat, sin importar cómo se haya abierto VRChat.",
   "autostarts.stop_tools": "Detener las herramientas de VRCNext al cerrar VRChat",
   "autostarts.stop_tools_desc": "Detiene las herramientas de VRCNext que estén en marcha, por ejemplo Chatbox, Media Relay o Space Flight. Las aplicaciones de la lista usan su propio ajuste.",
   "autostarts.apps": "Aplicaciones",

@@ -1216,7 +1216,6 @@
   "settings.launch.apps_vr_desc": "VRChat을 VR 모드로 실행할 때 실행할 앱입니다.",
   "settings.launch.add_app": "앱 추가",
   "nav.autostarts": "자동 시작",
-  "autostarts.desc": "이 목록의 앱은 VRChat을 어떻게 실행했는지와 관계없이 VRChat이 시작될 때 실행됩니다.",
   "autostarts.stop_tools": "VRChat 종료 시 VRCNext 도구 중지",
   "autostarts.stop_tools_desc": "Chatbox, Media Relay, Space Flight 등 실행 중인 VRCNext 도구를 중지합니다. 목록의 앱은 각자의 설정을 따릅니다.",
   "autostarts.apps": "앱",
