@@ -233,7 +233,7 @@ function openNavFolderPopout(groupId, anchorEl) {
         cell.className = 'nav-folder-cell';
         cell.dataset.navKey = key;
         if (def.tab === activeTab) cell.classList.add('active');
-        cell.addEventListener('click', () => { showTab(def.tab); closeNavFolderPopout(); });
+        cell.addEventListener('click', () => { navOpenItem(key); closeNavFolderPopout(); });
 
         const ic = document.createElement('span');
         ic.className = 'nav-folder-cell-icon msi';
@@ -294,7 +294,7 @@ function _navMakeItemBtn(key, icon, tab, i18nKey, labelFallback) {
     const btn = document.createElement('button');
     btn.className = 'nav-btn';
     btn.dataset.navKey = key;
-    btn.setAttribute('onclick', `showTab(${tab})`);
+    btn.setAttribute('onclick', NAV_ITEMS_DEF[key]?.open ? `navOpenItem('${key}')` : `showTab(${tab})`);
 
     const ni = document.createElement('span');
     ni.className = 'ni msi';

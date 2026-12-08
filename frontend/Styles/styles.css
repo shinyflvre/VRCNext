@@ -68,7 +68,7 @@
 
 .logo-icon, .win-btn, .btn-play, .nav-btn .ni, .nav-group-btn .ni, .lib-vid-overlay, .lib-play-icon, .lib-blur-hint, .lib-vid-thumb-fallback, .lib-player-av-letter, .lib-player-av-more, .modal-overlay, .modal-icon, .vrcn-lib-button, .fd-pi-sm-av-letter, .cb-preview-box, .inst-user-av-letter, .inv-check, .sf-ctrl, .tl-dp-nav, .tl-dp-day, .tl-thumb-empty, .tl-av-letter, .tl-player-av-letter, .tl-detail-av-letter, .nc-close-btn, .ts-loading, .ts-empty, .ts-thumb-placeholder, .ts-avatar-placeholder, .inv-no-preview, .vf-add-btn, .vf-btn-icon, .fd-group-icon-empty, .dp-world-placeholder, .dp-pg-col, .iim-av-letter, #msgrSendBtn, .chat-inbox-count { display: flex; align-items: center; justify-content: center; }
 
-.file-del, .folder-remove, .exe-remove, .cb-line-del, .myp-edit-btn, .myp-lang-remove, .inv-msg-edit, .gd-post-del, .gd-post-edit, .vf-block-chip-remove { background: none; border: none; cursor: pointer; display: flex; align-items: center; }
+.file-del, .folder-remove, .cb-line-del, .myp-edit-btn, .myp-lang-remove, .inv-msg-edit, .gd-post-del, .gd-post-edit, .vf-block-chip-remove { background: none; border: none; cursor: pointer; display: flex; align-items: center; }
 .myp-edit-btn-danger, .myp-edit-btn-danger .msi { color: var(--err, #e55); }
 
 .file-del, .cb-line-del, .inv-msg-edit, .gd-post-del, .gd-post-edit { border-radius: 4px; }

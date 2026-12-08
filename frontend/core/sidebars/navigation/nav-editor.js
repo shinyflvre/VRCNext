@@ -131,16 +131,18 @@ function _edMakeItemRow(key, iconOverride, topIdx, folderId) {
 
     row.appendChild(Object.assign(document.createElement('span'), { className: 'ne-spacer' }));
 
-    const homeBtn = document.createElement('button');
-    homeBtn.className = 'ne-btn ne-home-btn' + (key === _edStartPage ? ' active' : '');
-    homeBtn.title = _edT('nav.editor.set_home', 'Set as start page');
-    homeBtn.innerHTML = '<span class="msi">home</span>';
-    homeBtn.addEventListener('click', () => {
-        _edSyncLayoutFromDom();
-        _edStartPage = (_edStartPage === key) ? 'dashboard' : key;
-        _edRenderList();
-    });
-    row.appendChild(homeBtn);
+    if (!def.open) {
+        const homeBtn = document.createElement('button');
+        homeBtn.className = 'ne-btn ne-home-btn' + (key === _edStartPage ? ' active' : '');
+        homeBtn.title = _edT('nav.editor.set_home', 'Set as start page');
+        homeBtn.innerHTML = '<span class="msi">home</span>';
+        homeBtn.addEventListener('click', () => {
+            _edSyncLayoutFromDom();
+            _edStartPage = (_edStartPage === key) ? 'dashboard' : key;
+            _edRenderList();
+        });
+        row.appendChild(homeBtn);
+    }
 
     if (key !== 'dashboard') {
         const hideBtn = document.createElement('button');

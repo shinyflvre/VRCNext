@@ -281,16 +281,14 @@ function _handleBackendMessage(type, payload) {
                     if (_vrcLaPathEl && _laModal && _laModal.style.display !== 'none') {
                         _vrcLaPathEl.value = payload.path;
                     }
-                } else if (payload.target === 'extra-desktop') {
-                    if (!settings.extraExeDesktop) settings.extraExeDesktop = [];
-                    settings.extraExeDesktop.push(payload.path);
-                    renderExtraExeDesktop(settings.extraExeDesktop);
-                } else if (payload.target === 'extra-vr') {
-                    if (!settings.extraExeVR) settings.extraExeVR = [];
-                    settings.extraExeVR.push(payload.path);
-                    renderExtraExeVR(settings.extraExeVR);
+                } else if (payload.target === 'autostart-add' || payload.target === 'autostart-target') {
+                    if (typeof astOnPicked === 'function') astOnPicked(payload.target, payload.path);
+                    break;
                 }
                 autoSave();
+                break;
+            case 'autoStartApps':
+                if (typeof astOnState === 'function') astOnState(payload);
                 break;
             case 'vrcProfileBackgroundUpdated':
                 if (typeof onProfileBackgroundUpdated === 'function') onProfileBackgroundUpdated(payload);
@@ -1364,6 +1362,9 @@ case 'vrcNews':
                 break;
             case 'vrcCreditActivity':
                 if (typeof onCreditActivity === 'function') onCreditActivity(payload);
+                break;
+            case 'vrcStore':
+                if (typeof onStoreListings === 'function') onStoreListings(payload);
                 break;
             case 'vrcMessageTemplateResult':
                 if (typeof onMessageTemplateResult === 'function') onMessageTemplateResult(payload);

@@ -1,0 +1,28 @@
+        <div class="modal-box" style="width:1000px;max-width:94%;">
+            <div class="fd-modal-bar">
+                <div class="fd-modal-bar-crumbs"><span class="fd-modal-bar-title" data-i18n="nav.autostarts">Autostarts</span></div>
+                <div class="fd-modal-bar-actions">
+                    <button class="btn-notif fd-action-btn" title="Close" data-i18n-title="common.close" onclick="closeAutostartsModal()"><span class="msi" style="font-size:20px;">close</span></button>
+                </div>
+            </div>
+            <div class="modal-card">
+                <div class="vrcn-panel-card" style="margin-bottom:12px;">
+                    <div class="sf-toggle-row">
+                        <span data-i18n="autostarts.stop_tools">Stop VRCNext tools when VRChat closes</span>
+                        <label class="toggle"><input type="checkbox" id="astStopTools" onchange="astSetStopTools(this.checked)"><div class="toggle-track"><div class="toggle-knob"></div></div></label>
+                    </div>
+                    <div class="set-desc" style="margin-bottom:0;" data-i18n="autostarts.stop_tools_desc">Stops the VRCNext tools that are running, for example Chatbox, Media Relay or Space Flight. Apps in the list below use their own setting.</div>
+                </div>
+
+                <div class="ast-split">
+                    <div class="vrcn-panel-card">
+                        <div class="vrcn-panel-card-header"><span class="msi">apps</span> <span data-i18n="autostarts.apps">Apps</span></div>
+                        <div id="astList" class="mt-list"></div>
+                    </div>
+                    <div class="vrcn-panel-card">
+                        <div class="vrcn-panel-card-header"><span class="msi">tune</span> <span data-i18n="autostarts.app_settings">App Settings</span></div>
+                        <div id="astEditor"></div>
+                    </div>
+                </div>
+            </div>
+        </div>

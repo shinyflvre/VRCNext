@@ -2894,6 +2894,7 @@ public class TimelineService : IDisposable
     {
         var result = new ProfileInsights();
         if (string.IsNullOrEmpty(userId)) return result;
+        if (!string.IsNullOrEmpty(selfId) && userId == selfId) return GetSelfProfileInsights(selfId, limit);
 
         var worldStats  = new Dictionary<string, (string Name, string Thumb, int Visits)>();
         var personStats = new Dictionary<string, (string Name, string Image, int Meets)>();
@@ -3050,6 +3051,68 @@ public class TimelineService : IDisposable
             .Take(limit)
             .ToList();
 
+        return result;
+    }
+
+    private ProfileInsights GetSelfProfileInsights(string selfId, int limit)
+    {
+        var result = new ProfileInsights();
+        lock (_lock)
+        {
+            try
+            {
+                using var cmd = _db.CreateCommand();
+                cmd.CommandText = @"SELECT w.world_id,
+                        COALESCE(NULLIF(w.world_name, ''), (SELECT e.world_name FROM events e
+                            WHERE e.type='instance_join' AND e.world_id = w.world_id AND e.world_name <> ''
+                            ORDER BY e.timestamp DESC LIMIT 1), ''),
+                        w.world_thumb, w.visit_count
+                    FROM world_tracking w
+                    WHERE w.visit_count > 0
+                    ORDER BY w.visit_count DESC, w.world_id ASC
+                    LIMIT $n";
+                cmd.Parameters.AddWithValue("$n", limit);
+                using var r = cmd.ExecuteReader();
+                while (r.Read())
+                    result.Worlds.Add(new WorldTimeEntry
+                    {
+                        WorldId    = r.GetString(0),
+                        WorldName  = r.IsDBNull(1) ? "" : r.GetString(1),
+                        WorldThumb = r.IsDBNull(2) ? "" : r.GetString(2),
+                        Visits     = r.GetInt32(3),
+                    });
+            }
+            catch { }
+
+            try
+            {
+                using var cmd = _db.CreateCommand();
+                cmd.CommandText = @"SELECT u.user_id,
+                        COALESCE(NULLIF(u.display_name, ''), (SELECT e.user_name FROM events e
+                            WHERE e.type IN ('first_meet','meet_again') AND e.user_id = u.user_id AND e.user_name <> ''
+                            ORDER BY e.timestamp DESC LIMIT 1), ''),
+                        COALESCE(NULLIF(u.image, ''), (SELECT e.user_image FROM events e
+                            WHERE e.type IN ('first_meet','meet_again') AND e.user_id = u.user_id AND e.user_image <> ''
+                            ORDER BY e.timestamp DESC LIMIT 1), ''),
+                        u.meet_again_count + CASE WHEN u.first_meet_date <> '' THEN 1 ELSE 0 END AS meets
+                    FROM user_tracking u
+                    WHERE u.user_id <> $self AND (u.meet_again_count > 0 OR u.first_meet_date <> '')
+                    ORDER BY meets DESC, u.user_id ASC
+                    LIMIT $n";
+                cmd.Parameters.AddWithValue("$self", selfId);
+                cmd.Parameters.AddWithValue("$n", limit);
+                using var r = cmd.ExecuteReader();
+                while (r.Read())
+                    result.Persons.Add(new PersonTimeEntry
+                    {
+                        UserId      = r.GetString(0),
+                        DisplayName = r.IsDBNull(1) ? "" : r.GetString(1),
+                        Image       = r.IsDBNull(2) ? "" : r.GetString(2),
+                        Meets       = r.GetInt32(3),
+                    });
+            }
+            catch { }
+        }
         return result;
     }
 

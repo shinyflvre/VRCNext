@@ -130,7 +130,7 @@
     <div class="sidebar" id="sidebarEl">
         <div class="sidebar-resizer" id="sidebarResizer" data-side="left"></div>
         <div class="sidebar-sep"></div>
-        <div class="logo"><div class="logo-icon" id="logoIcon">V</div><div class="logo-txt"><div class="logo-text-row"><div class="logo-text">VRCNext</div></div><div class="logo-sub">v2027.2.2</div></div></div>
+        <div class="logo"><div class="logo-icon" id="logoIcon">V</div><div class="logo-txt"><div class="logo-text-row"><div class="logo-text">VRCNext</div></div><div class="logo-sub">v2027.2.5</div></div></div>
         <div class="nav vrcn-scrollbar" id="navEl"></div>
         <div class="play-area"><button class="btn-play" onclick="playVRChat()" data-i18n-title="sidebar.play_vrchat" title="Play VRChat"><span class="play-icon-wrap"><span class="msi play-icon">play_arrow</span></span><span class="play-copy pl"><strong class="play-title" data-i18n="sidebar.play_vrchat">Play VRChat</strong><span class="play-sub" id="playSubText"></span></span><span class="msi play-arrow pl">chevron_right</span></button></div>
     </div>
@@ -237,6 +237,7 @@
                                     <div class="tb-dd-item" onclick="showTab(21)"><span class="msi">lock</span><span data-i18n="nav.permini">Permini</span></div>
                                     <div class="tb-dd-item" onclick="showTab(27)"><span class="msi">event_available</span><span data-i18n="nav.status_schedule">Status Schedule</span></div>
                                     <div class="tb-dd-item" onclick="showTab(23)"><span class="msi">gps_fixed</span><span data-i18n="nav.event_snipe">Event Snipe</span></div>
+                                    <div class="tb-dd-item" data-keep-modal onclick="openAutostartsModal()"><span class="msi">apps</span><span data-i18n="nav.autostarts">Autostarts</span></div>
                                 </div>
                             </div>
                             <div class="tb-dd-sep"></div>
@@ -658,6 +659,7 @@
     <div class="modal-overlay" id="modalMyReports" style="display:none;" onclick="if(event.target===this)closeMyReportsModal()"></div>
     <div class="modal-overlay" id="modalPurchaseHistory" style="display:none;" onclick="if(event.target===this)closePurchaseHistoryModal()"></div>
     <div class="modal-overlay" id="modalRewardCode" style="display:none;" onclick="if(event.target===this)closeRewardCodeModal()"></div>
+    <div class="modal-overlay" id="modalAutostarts" style="display:none;" onclick="if(event.target===this)closeAutostartsModal()"></div>
     <div class="modal-overlay" id="modalReportUser" style="display:none;z-index:10010;" onclick="if(event.target===this)closeReportUserModal()"></div>
 
     <!-- Notification Toast (top-right, action feedback) -->
@@ -778,6 +780,7 @@
             modalMyReports:        'core/modals/vrc-tools-modal/my-reports-modal.html',
             modalPurchaseHistory:  'core/modals/vrc-tools-modal/purchase-history-modal.html',
             modalRewardCode:       'core/modals/vrc-tools-modal/reward-code-modal.html',
+            modalAutostarts:       'core/modals/autostarts-modal/autostarts-modal.html',
             modalReportUser:       'core/modals/vrc-tools-modal/report-user-modal.html',
             dashLayoutModal:    'modules/dashboard/dash-layout.html',
             avFavPickerPanel:   'modules/avatars/fav-picker.html',
@@ -882,6 +885,7 @@
             'core/Keybinds/Keybind.js',
             'core/Taskbar/taskbar.js',
             'core/modals/vrc-tools-modal/vrc-tools-modal.js',
+            'core/modals/autostarts-modal/autostarts-modal.js',
             'core/modals/export-modal/export-modal.js',
             'core/modals/import-modal/import-modal.js',
             'core/Blyat/blyat.js',

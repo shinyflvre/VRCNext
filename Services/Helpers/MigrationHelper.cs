@@ -350,4 +350,50 @@ public static class MigrationHelper
         settings.ExtraExeAutoStartMigrated = true;
         settings.Save();
     }
+
+    public static void MigrateAutoStartApps(AppSettings settings)
+    {
+        if (settings.AutoStartAppsMigrated) return;
+
+        static List<string> Clean(IEnumerable<string>? paths) => (paths ?? Enumerable.Empty<string>())
+            .Select(p => (p ?? "").Trim().Trim('"'))
+            .Where(p => p.Length > 0)
+            .ToList();
+
+        var desktop = Clean(settings.ExtraExeDesktop);
+        var vr      = Clean(settings.ExtraExeVR);
+        if (desktop.Count == 0 && vr.Count == 0)
+        {
+            desktop = Clean(settings.ExtraExe);
+            vr      = new List<string>(desktop);
+        }
+
+        var vrSet  = new HashSet<string>(vr, StringComparer.OrdinalIgnoreCase);
+        var dskSet = new HashSet<string>(desktop, StringComparer.OrdinalIgnoreCase);
+        var seen   = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var stop   = settings.CloseWithVrc ? AppSettings.AutoStartApp.StopClose : AppSettings.AutoStartApp.StopKeepRunning;
+
+        foreach (var path in desktop.Concat(vr))
+        {
+            if (!seen.Add(path)) continue;
+            bool inDesktop = dskSet.Contains(path);
+            bool inVr      = vrSet.Contains(path);
+            var app = new AppSettings.AutoStartApp
+            {
+                Enabled    = true,
+                Name       = AppSettings.AutoStartApp.DefaultName(path),
+                Target     = path,
+                Scope      = inDesktop && inVr ? AppSettings.AutoStartApp.ScopeAll
+                           : inVr ? AppSettings.AutoStartApp.ScopeVr
+                           : AppSettings.AutoStartApp.ScopeDesktop,
+                RunPolicy  = AppSettings.AutoStartApp.RunAlways,
+                StopPolicy = stop,
+            };
+            app.Normalize();
+            settings.AutoStartApps.Add(app);
+        }
+
+        settings.AutoStartAppsMigrated = true;
+        settings.Save();
+    }
 }

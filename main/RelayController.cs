@@ -14,16 +14,12 @@ public class RelayController : IDisposable
     private readonly InstanceController _instance;
     private readonly NotificationsController _notifications;
     private readonly VROverlayController _vroCtrl;
-
-    // Fields (moved from MainForm.Fields.cs)
     private bool _relayRunning;
     private DateTime _relayStart;
     private Process? _vcProcess;
     private bool _linuxH264UnlockApplied;
     private int _linuxH264UnlockInProgress;
     private VRChatWebSocketService? _wsService;
-
-    // VRChat process monitor + startup-app tracking (Close / Start always with VRChat)
     private System.Threading.Timer? _vrcMonitorTimer;
     private int      _vrcSessionPid;
     private DateTime _vrcSessionProcStart = DateTime.MinValue;
@@ -36,25 +32,17 @@ public class RelayController : IDisposable
     private int _vrcCheckBusy;
     private readonly Dictionary<string, DateTime> _launchedExeNames = new(StringComparer.OrdinalIgnoreCase);
     private readonly object _launchedLock = new();
-
-    // Sleep/wake detection + resume retry
     private System.Threading.Timer? _wakeTimer;
     private DateTime _lastWakeTick = DateTime.UtcNow;
     private int _resumeRetryCount;
     private const int WakeThresholdSec = 20;
     private const int MaxResumeRetries = 5;
-
-    // Callback set by AuthController so RelayController can trigger re-auth without circular dep
     public Func<Task>? OnWakeResumeRequested { get; set; }
 
     public Action? OnAuthExpired { get; set; }
-
-    // Public Accessors
     public bool IsRunning => _relayRunning;
     public DateTime RelayStart => _relayStart;
     public bool IsVcRunning => _vcProcess != null && !_vcProcess.HasExited;
-
-    // Cross-domain callback (set by MainForm)
     public Action<JObject>? OnOwnUserUpdated { get; set; }
 
     public RelayController(
@@ -70,11 +58,8 @@ public class RelayController : IDisposable
         _notifications = notifications;
         _vroCtrl = vroCtrl;
 
-        // Timer fires every 10s; if actual elapsed > WakeThresholdSec the PC just woke from sleep
         _wakeTimer = new System.Threading.Timer(_ => CheckForWake(), null,
             TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(10));
-
-        // Monitor VRChat process to drive "Close with VRChat" / "Start always with VRChat"
         var (seedPid, seedStart) = GetVrcProcInfo();
         if (seedPid != 0)
         {
@@ -98,21 +83,18 @@ public class RelayController : IDisposable
         if (gap < WakeThresholdSec) return;
 
         _core.SendToJS("log", new { msg = $"[Wake] PC resumed from sleep (~{(int)gap}s gap) — reconnecting...", color = "sec" });
-
-        // Restart WebSocket unconditionally — existing connection is dead
         if (_core.VrcApi.IsLoggedIn)
         {
             StartWebSocket();
             _ = Task.Run(async () =>
             {
-                await Task.Delay(3000); // give network a moment
+                await Task.Delay(3000);
                 if (!_core.VrcApi.IsLoggedIn) return;
                 await _friends.RefreshFriendsAsync(true);
             });
         }
         else if (!string.IsNullOrEmpty(_core.Settings.ActiveAccount?.AuthCookie))
         {
-            // Not logged in yet (startup resume failed) — retry now that network is up
             _resumeRetryCount = 0;
             _ = Task.Run(async () => { await Task.Delay(3000); await TryResumeWithRetryAsync(); });
         }
@@ -135,8 +117,6 @@ public class RelayController : IDisposable
         try { await OnWakeResumeRequested(); }
         catch { }
     }
-
-    // Message Handler
 
     public void HandleMessage(string action, JObject msg)
     {
@@ -172,14 +152,10 @@ public class RelayController : IDisposable
                     var llLoc = msg["location"]?.ToString() ?? "";
                     var llVr  = msg["vr"]?.Value<bool>() ?? false;
 #if WINDOWS
-                    // Build args: --no-vr for Desktop mode, optional join URI, plus user-configured launch args
                     var joinUri2 = !string.IsNullOrEmpty(llLoc) ? VRChatApiService.BuildLaunchUri(llLoc) : "";
                     var noVrFlag = llVr ? "" : "--no-vr";
                     var llExtraArgs = (_core.Settings.VrcLaunchArgs ?? "").Trim();
                     var llProfileArg = GetVrcProfileArg();
-
-                    // Always prefer steam.exe -applaunch so --no-vr is passed correctly.
-                    // steam:// URL does NOT forward args to VRChat, causing SteamVR to open in Desktop mode.
                     var steamExe = FindSteamExe();
                     bool llLaunched = false;
                     if (steamExe != null)
@@ -201,7 +177,6 @@ public class RelayController : IDisposable
                     }
                     if (!llLaunched)
                     {
-                        // Fallback: direct exe path (user-configured)
                         var vrcExe = _core.Settings.VrcPath;
                         if (!string.IsNullOrWhiteSpace(vrcExe) && File.Exists(vrcExe) && VRCNext.Services.Helpers.PathSafety.IsSafeVrcPath(vrcExe))
                         {
@@ -225,7 +200,6 @@ public class RelayController : IDisposable
                         }
                     }
 #else
-                    // On Linux, launch via Steam so Proton is applied automatically
                     var joinUriLnx   = !string.IsNullOrEmpty(llLoc) ? VRChatApiService.BuildLaunchUri(llLoc) : "";
                     var noVrFlagLnx  = llVr ? "" : "--no-vr";
                     var extraArgsLnx = (_core.Settings.VrcLaunchArgs ?? "").Trim();
@@ -265,8 +239,6 @@ public class RelayController : IDisposable
                 break;
         }
     }
-
-    // Relay Control
 
     private void StartRelay()
     {
@@ -340,15 +312,11 @@ public class RelayController : IDisposable
         _core.SendToJS("log", new { msg = "Relay stopped", color = "warn" });
     }
 
-    // Toggle (called from VR overlay)
-
     public void ToggleRelay()
     {
         if (_relayRunning) StopRelay();
         else               StartRelay();
     }
-
-    // VRCVideoCacher
 
     public static readonly string VcExePath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
@@ -358,12 +326,10 @@ public class RelayController : IDisposable
     {
         if (OperatingSystem.IsLinux())
         {
-            // On Linux, H.264 unlock is a one-time Steam command
             return new { installed = true, running = _linuxH264UnlockApplied, state = _linuxH264UnlockApplied ? "running" : "stopped" };
         }
         else
         {
-            // On Windows, VRCVideoCacher is an exe that runs as a process
             bool installed = File.Exists(VcExePath);
             bool running = _vcProcess != null && !_vcProcess.HasExited;
             return new { installed, running, state = running ? "running" : "stopped" };
@@ -374,12 +340,10 @@ public class RelayController : IDisposable
     {
         if (OperatingSystem.IsLinux())
         {
-            // On Linux, apply H.264 unlock via Steam URI.
             _ = ApplyLinuxH264UnlockAsync();
         }
         else
         {
-            // On Windows, start VRCVideoCacher exe
             if (!File.Exists(VcExePath)) return;
             if (_vcProcess != null && !_vcProcess.HasExited) return;
 
@@ -409,12 +373,10 @@ public class RelayController : IDisposable
     {
         if (OperatingSystem.IsLinux())
         {
-            // On Linux, H.264 unlock is one-time and doesn't need to be stopped
             _linuxH264UnlockApplied = false;
         }
         else
         {
-            // On Windows, kill the VRCVideoCacher process
             try { _vcProcess?.Kill(entireProcessTree: true); } catch { }
             _vcProcess = null;
         }
@@ -429,12 +391,10 @@ public class RelayController : IDisposable
     {
         if (OperatingSystem.IsLinux())
         {
-            // On Linux, no installation needed - just mark as ready
             Invoke(() => _core.SendToJS("vcState", new { installed = true, running = false }));
         }
         else
         {
-            // On Windows, download and install VRCVideoCacher
             try
             {
                 Invoke(() => _core.SendToJS("vcState", new { installed = false, running = false, downloading = true, progress = 0 }));
@@ -498,7 +458,6 @@ public class RelayController : IDisposable
 
         try
         {
-            // Execute Steam H.264 unlock command on Linux
             var psi = new ProcessStartInfo
             {
                 FileName = "steam",
@@ -510,8 +469,6 @@ public class RelayController : IDisposable
             using var proc = Process.Start(psi);
             if (proc == null)
                 throw new InvalidOperationException("Steam could not be started.");
-
-            // Steam handles the URI asynchronously; do not wait for its process to exit.
             _linuxH264UnlockApplied = true;
             _core.SendToJS("vcState", GetVcState());
             _vroCtrl.UpdateToolStates();
@@ -526,8 +483,6 @@ public class RelayController : IDisposable
         }
     }
 
-    // Launch VRChat + extra apps
-
     private string GetVrcProfileArg()
     {
         var acc = _core.Settings.ActiveAccount;
@@ -540,92 +495,108 @@ public class RelayController : IDisposable
         return $"--profile={idx}";
     }
 
-    // Launches the configured startup apps and remembers them so they can be
-    // closed again when "Close with VRChat" is enabled. Handles .exe, .lnk
-    // shortcuts and .bat/.cmd scripts.
-    //
-    // Apps are launched through explorer.exe so they run detached, exactly like
-    // a user double-click. Launching an app as a direct child process makes
-    // Electron/Chromium apps (e.g. SlimeVR) exit immediately, while native apps
-    // survive — which is why a direct Process.Start started Voicemeeter but not
-    // SlimeVR.
-    private void LaunchExtraApps(IEnumerable<string> apps, bool log, bool vr)
+    private void StartAutoStartApps(bool vr, int sessionPid)
     {
-        foreach (var raw in apps)
+        var apps = _core.Settings.AutoStartApps.Where(a => a.Enabled && a.MatchesMode(vr)).ToList();
+        foreach (var app in apps)
         {
-            var path = (raw ?? "").Trim().Trim('"');
-            if (string.IsNullOrEmpty(path)) continue;
-
-            if (!File.Exists(path))
+            if (app.DelaySeconds <= 0)
             {
-                _core.SendToJS("log", new { msg = $"Startup app not found: {path}", color = "warn" });
+                LaunchAutoStartApp(app, vr);
                 continue;
             }
-
-            if (!VRCNext.Services.Helpers.PathSafety.IsSafeStartupApp(path))
+            var delayed = app;
+            _ = Task.Run(async () =>
             {
-                _core.SendToJS("log", new { msg = $"Rejected startup app (only local .exe files are allowed): {path}", color = "warn" });
-                continue;
-            }
-
-            try
-            {
-#if WINDOWS
-                var launchPath = path;
-                if (path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
-                {
-                    var lnk = AutoStartShortcutHelper.EnsureShortcut(path, vr);
-                    if (!string.IsNullOrEmpty(lnk) && File.Exists(lnk)) launchPath = lnk;
-                }
-
-                Process.Start(new ProcessStartInfo
-                {
-                    FileName = "explorer.exe",
-                    Arguments = $"\"{launchPath}\"",
-                    UseShellExecute = false
-                });
-#else
-                bool isExecutable = false;
-                try { isExecutable = (File.GetUnixFileMode(path) & (UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute)) != 0; } catch { }
-                if (isExecutable)
-                {
-                    Process.Start(new ProcessStartInfo
-                    {
-                        FileName = path,
-                        WorkingDirectory = Path.GetDirectoryName(path) ?? "",
-                        UseShellExecute = false
-                    });
-                }
-                else
-                {
-                    Process.Start(new ProcessStartInfo
-                    {
-                        FileName = path,
-                        WorkingDirectory = Path.GetDirectoryName(path) ?? "",
-                        UseShellExecute = true
-                    });
-                }
-#endif
-                var exeName = ResolveTargetExeName(path);
-                if (!string.IsNullOrEmpty(exeName))
-                    lock (_launchedLock)
-                    {
-                        if (!_launchedExeNames.ContainsKey(exeName))
-                            _launchedExeNames[exeName] = DateTime.Now;
-                    }
-
-                if (log) _core.SendToJS("log", new { msg = $"Launched: {Path.GetFileName(path)}", color = "ok" });
-            }
-            catch (Exception ex)
-            {
-                _core.SendToJS("log", new { msg = $"Failed to launch {Path.GetFileName(path)}: {ex.Message}", color = "err" });
-            }
+                await Task.Delay(TimeSpan.FromSeconds(delayed.DelaySeconds));
+                if (_vrcSessionPid != sessionPid) return;
+                LaunchAutoStartApp(delayed, vr);
+            });
         }
     }
 
-    // Maps a configured startup-app path to the process name that will be
-    // running (so Close-with-VRChat can find and stop it). Resolves .lnk
-    // shortcuts to their target executable.
+    private void LaunchAutoStartApp(AppSettings.AutoStartApp app, bool vr)
+    {
+        var path = (app.Target ?? "").Trim().Trim('"');
+        if (string.IsNullOrEmpty(path)) return;
+        var label = string.IsNullOrEmpty(app.Name) ? Path.GetFileName(path) : app.Name;
+
+        if (!File.Exists(path))
+        {
+            _core.SendToJS("log", new { msg = $"Startup app not found: {path}", color = "warn" });
+            return;
+        }
+
+        if (!VRCNext.Services.Helpers.PathSafety.IsSafeStartupApp(path))
+        {
+            _core.SendToJS("log", new { msg = $"Rejected startup app (only local .exe files are allowed): {path}", color = "warn" });
+            return;
+        }
+
+        var exeName = ResolveTargetExeName(path);
+        if (app.RunPolicy == AppSettings.AutoStartApp.RunSkipIfRunning && !string.IsNullOrEmpty(exeName))
+        {
+            bool running = false;
+            try { running = AnyProcessAlive(exeName); } catch { }
+            if (running)
+            {
+                _core.SendToJS("log", new { msg = $"Startup app already running, skipped: {label}", color = "sec" });
+                return;
+            }
+        }
+
+        try
+        {
+#if WINDOWS
+            var launchPath = path;
+            if (path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+            {
+                var lnk = AutoStartShortcutHelper.EnsureShortcut(path, vr);
+                if (!string.IsNullOrEmpty(lnk) && File.Exists(lnk)) launchPath = lnk;
+            }
+
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = "explorer.exe",
+                Arguments = $"\"{launchPath}\"",
+                UseShellExecute = false
+            });
+#else
+            bool isExecutable = false;
+            try { isExecutable = (File.GetUnixFileMode(path) & (UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute)) != 0; } catch { }
+            if (isExecutable)
+            {
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = path,
+                    WorkingDirectory = Path.GetDirectoryName(path) ?? "",
+                    UseShellExecute = false
+                });
+            }
+            else
+            {
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = path,
+                    UseShellExecute = true
+                });
+            }
+#endif
+            if (app.StopPolicy == AppSettings.AutoStartApp.StopClose && !string.IsNullOrEmpty(exeName))
+                lock (_launchedLock)
+                {
+                    if (!_launchedExeNames.ContainsKey(exeName))
+                        _launchedExeNames[exeName] = DateTime.Now;
+                }
+
+            _core.SendToJS("log", new { msg = $"Launched: {label}", color = "ok" });
+        }
+        catch (Exception ex)
+        {
+            _core.SendToJS("log", new { msg = $"Failed to launch {label}: {ex.Message}", color = "err" });
+        }
+    }
+
     private static string ResolveTargetExeName(string path)
     {
         try
@@ -667,8 +638,6 @@ public class RelayController : IDisposable
     }
 #endif
 
-    // VRChat process monitor (Close / Start always with VRChat)
-
     private const int VrDetectGraceSec = 15;
 
     private static bool IsSteamRunning()
@@ -677,7 +646,6 @@ public class RelayController : IDisposable
 
         try
         {
-            // Steam may appear as either the launcher or its web helper on Linux.
             return Process.GetProcessesByName("steam").Length > 0
                 || Process.GetProcessesByName("steamwebhelper").Length > 0;
         }
@@ -752,11 +720,9 @@ public class RelayController : IDisposable
         _core.VrcSessions.End(DateTime.UtcNow);
         Invoke(() => _core.SendToJS("vrcRunningChanged", new { running = false }));
 
+        CloseTrackedExtraApps();
         if (_core.Settings.CloseWithVrc)
-        {
-            CloseTrackedExtraApps();
             Invoke(() => _core.SendToJS("vrcClosed", new { }));
-        }
     }
 
     private void TryHandleVrcSessionStart()
@@ -779,13 +745,12 @@ public class RelayController : IDisposable
         _vrcSessionHandled = true;
         bool vr    = _vrcSessionVr;
         bool byUs  = _vrcSessionByUs;
-        bool launchApps = byUs || _core.Settings.StartAlwaysWithVrc;
-        var apps = vr ? _core.Settings.ExtraExeVR : _core.Settings.ExtraExeDesktop;
+        int  pid   = _vrcSessionPid;
 
         Invoke(() =>
         {
             _core.SendToJS("log", new { msg = $"VRChat session detected ({(vr ? "VR" : "Desktop")}{(byUs ? ", launched by VRCNext" : "")}) — running auto-start...", color = "sec" });
-            if (launchApps) LaunchExtraApps(apps, log: true, vr: vr);
+            StartAutoStartApps(vr, pid);
             _core.SendToJS("vrcLaunched", new { vr });
         });
     }
@@ -824,8 +789,6 @@ public class RelayController : IDisposable
             Invoke(() => _core.SendToJS("log", new { msg = $"VRChat closed — closed {closed} startup app process(es).", color = "sec" }));
     }
 
-    // Find steam.exe via registry (Windows only)
-
 #if WINDOWS
     private static string? FindSteamExe()
     {
@@ -841,7 +804,6 @@ public class RelayController : IDisposable
             }
         }
         catch { }
-        // Fallback: common default paths
         foreach (var candidate in new[]
         {
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "Steam", "steam.exe"),
@@ -853,8 +815,6 @@ public class RelayController : IDisposable
         return null;
     }
 #endif
-
-    // Static process checks
 
     private static bool AnyProcessAlive(string name)
     {
@@ -947,17 +907,12 @@ public class RelayController : IDisposable
         _notifications.WireWebSocket(_wsService);
 
         _wsService.AuthExpiredSuspected += (_, _) => Invoke(() => OnAuthExpired?.Invoke());
-
-        // Small delay so the VRC API reflects the new location before we query it
         _wsService.OwnLocationChanged += (_, _) =>
         {
             if (_core.VrcApi.IsLoggedIn)
                 _ = Task.Delay(3000).ContinueWith(_ => _instance.GetCurrentInstanceAsync());
         };
 
-        // user-update: own profile changed in-game (status, bio, statusDescription, tags, icon…)
-        // The WS payload is partial (no pronouns/bioLinks), so fetch the full user from REST
-        // then push everything to JS in one shot — sidebar, modal, Discord presence all update.
         _wsService.OwnUserUpdated += (_, _) =>
         {
             if (!_core.VrcApi.IsLoggedIn) return;
@@ -976,7 +931,6 @@ public class RelayController : IDisposable
             });
         };
 
-        // All log calls must use Invoke(); these fire on the WebSocket background thread
         _wsService.Connected += (_, _) =>
         {
             Invoke(() =>
@@ -995,8 +949,6 @@ public class RelayController : IDisposable
             });
         };
 
-        // Real connection failure (not watchdog idle-timeout "No data for Xs") → one REST fallback.
-        // Watchdog aborts the socket after 75s of silence and reconnects automatically — no REST needed.
         _wsService.ConnectError += (_, err) =>
         {
             Invoke(() => _core.SendToJS("log", new { msg = $"[WS] Error: {err}", color = "err" }));
@@ -1007,15 +959,12 @@ public class RelayController : IDisposable
             }
         };
 
-        // Pass a delegate so the service fetches fresh cookies on every internal reconnect
         _wsService.Start(auth, tfa ?? "", () =>
         {
             var (a, t) = _core.VrcApi.GetCookies();
             return (a ?? "", t ?? "");
         });
     }
-
-    // Disposal
 
     public void Dispose()
     {

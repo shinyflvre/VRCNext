@@ -518,32 +518,10 @@
                     <div class="vrcn-panel-card" data-section="vrchat" style="display:none;">
                         <div class="vrcn-panel-card-header"><span class="msi">rocket_launch</span> <span data-i18n="settings.launch.title">VRChat Launch Options</span></div>
                         <div class="sf-section-label" data-i18n="settings.launch.path">VRChat Path</div>
-                        <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;">
+                        <div style="display:flex;align-items:center;gap:8px;">
                             <input type="text" id="setVrcPath" class="vrcn-edit-field" placeholder="C:\...\VRChat.exe" oninput="autoSave()" style="flex:1;">
                             <button class="vrcn-button" id="browseVrcBtn" onclick="browseExe('vrchat')"><span class="msi" style="font-size:16px;">folder_open</span> <span data-i18n="common.browse">Browse</span></button>
                         </div>
-                        <div class="sf-section-label" data-i18n="settings.launch.apps_desktop">Start With Desktop</div>
-                        <div class="set-desc" style="margin-bottom:8px;" data-i18n="settings.launch.apps_desktop_desc">Apps launched when starting VRChat in Desktop mode.</div>
-                        <div class="exe-list" id="extraExeDesktopList"><div class="folder-empty" data-i18n="common.none">None</div></div>
-                        <div class="folder-btns" style="margin-top:10px;margin-bottom:14px;">
-                            <button class="vrcn-button" onclick="browseExe('extra-desktop')"><span class="msi" style="font-size:16px;">add</span> <span data-i18n="settings.launch.add_app">Add App</span></button>
-                        </div>
-                        <div class="sf-section-label" data-i18n="settings.launch.apps_vr">Start With VR</div>
-                        <div class="set-desc" style="margin-bottom:8px;" data-i18n="settings.launch.apps_vr_desc">Apps launched when starting VRChat in VR mode.</div>
-                        <div class="exe-list" id="extraExeVRList"><div class="folder-empty" data-i18n="common.none">None</div></div>
-                        <div class="folder-btns" style="margin-top:10px;margin-bottom:14px;">
-                            <button class="vrcn-button" onclick="browseExe('extra-vr')"><span class="msi" style="font-size:16px;">add</span> <span data-i18n="settings.launch.add_app">Add App</span></button>
-                        </div>
-                        <div class="sf-toggle-row">
-                            <span data-i18n="settings.launch.close_with_vrc">Close with VRChat</span>
-                            <label class="toggle"><input type="checkbox" id="setCloseWithVrc" onchange="autoSave()"><div class="toggle-track"><div class="toggle-knob"></div></div></label>
-                        </div>
-                        <div class="set-desc" style="margin-bottom:14px;" data-i18n="settings.launch.close_with_vrc_desc">When enabled, all startup apps that were launched with VRChat will be closed when the game is closed.</div>
-                        <div class="sf-toggle-row">
-                            <span data-i18n="settings.launch.start_always_with_vrc">Start always with VRChat</span>
-                            <label class="toggle"><input type="checkbox" id="setStartAlwaysWithVrc" onchange="autoSave()"><div class="toggle-track"><div class="toggle-knob"></div></div></label>
-                        </div>
-                        <div class="set-desc" data-i18n="settings.launch.start_always_with_vrc_desc">When enabled, VRCNext will launch the startup apps even if VRChat is started outside of VRCNext, for example when you start VRChat through Steam.</div>
                     </div>
 
                     <!-- AUTO-BACKUPS -->

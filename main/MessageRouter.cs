@@ -671,6 +671,8 @@ public partial class AppShell
                 }
 
                 case "browseExe":
+                case "autoStartAppsGet":
+                case "autoStartAppsSave":
                 case "browseDashBg":
                 case "vrcLoadDashBg":
                 case "vrcRandomDashBg":
@@ -3650,6 +3652,18 @@ public partial class AppShell
                         Invoke(() => SendToJS("vrcCreditActivity", new { ok = phCredits != null, transactions = phCredits ?? new JArray() }));
                     });
                     break;
+
+                case "vrcGetStore":
+                {
+                    var stId = msg["storeId"]?.ToString() ?? "";
+                    if (string.IsNullOrEmpty(stId)) break;
+                    _ = Task.Run(async () =>
+                    {
+                        var stListings = await _core.Economy.GetStoreListingsAsync(stId);
+                        Invoke(() => SendToJS("vrcStore", new { storeId = stId, ok = stListings != null, listings = stListings ?? new JArray() }));
+                    });
+                    break;
+                }
 
                 case "vrcGetMessageTemplates":
                 case "vrcUpdateMessageTemplate":

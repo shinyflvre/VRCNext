@@ -74,6 +74,45 @@ public class EconomyAPI(VRChatApiService ctx)
         return null;
     }
 
+    public async Task<JArray?> GetStoreListingsAsync(string storeId)
+    {
+        if (!ctx.IsLoggedIn || string.IsNullOrEmpty(storeId)) return null;
+        try
+        {
+            var resp = await ctx._http.GetAsync($"{VRChatApiService.BASE}/economy/store?storeId={Uri.EscapeDataString(storeId)}&hydrateListings=true&hydrateContext=false");
+            var body = await resp.Content.ReadAsStringAsync();
+            if (!resp.IsSuccessStatusCode)
+            {
+                ctx.Log($"GetStore {(int)resp.StatusCode}: {body[..Math.Min(200, body.Length)]}");
+                return null;
+            }
+            var listings = new JArray();
+            if (JToken.Parse(body) is JObject store && store["listings"] is JArray rows)
+            {
+                foreach (var row in rows.OfType<JObject>())
+                {
+                    var imageId  = row["imageId"]?.Type == JTokenType.String ? row["imageId"]!.ToString() : "";
+                    var imageUrl = row["imageUrl"]?.Type == JTokenType.String ? row["imageUrl"]!.ToString() : "";
+                    listings.Add(new JObject
+                    {
+                        ["id"]                   = row["id"]?.ToString() ?? "",
+                        ["displayName"]          = row["displayName"]?.ToString() ?? "",
+                        ["description"]          = row["description"]?.ToString() ?? "",
+                        ["imageUrl"]             = !string.IsNullOrEmpty(imageId) ? $"{VRChatApiService.BASE}/image/{imageId}/1/128" : imageUrl,
+                        ["priceTokens"]          = row["priceTokens"]?.Value<int?>() ?? 0,
+                        ["vrcPlusDiscountPrice"] = row["vrcPlusDiscountPrice"]?.Value<int?>(),
+                        ["listingType"]          = row["listingType"]?.ToString() ?? "",
+                        ["duration"]             = row["duration"]?.Value<int?>(),
+                        ["durationType"]         = row["durationType"]?.Type == JTokenType.String ? row["durationType"]!.ToString() : "",
+                    });
+                }
+            }
+            return listings;
+        }
+        catch (Exception ex) { ctx.Log($"GetStore exception: {ex.Message}"); }
+        return null;
+    }
+
     public async Task<int> GetOnlineCountAsync()
     {
         try
