@@ -1222,7 +1222,7 @@
   "autostarts.stop_tools_desc": "Stops the VRCNext tools that are running, for example Chatbox, Media Relay or Space Flight. Apps in the list below use their own setting.",
   "autostarts.apps": "Apps",
   "autostarts.app_settings": "App Settings",
-  "autostarts.empty": "No apps yet",
+  "autostarts.add_sub": "New autostart app",
   "autostarts.select_hint": "Select an app on the left.",
   "autostarts.add_hint": "Add an app to start it with VRChat.",
   "autostarts.enabled": "Enabled",

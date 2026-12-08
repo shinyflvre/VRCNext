@@ -1220,7 +1220,7 @@
   "autostarts.stop_tools_desc": "Chatbox, Media Relay, Space Flight 등 실행 중인 VRCNext 도구를 중지합니다. 목록의 앱은 각자의 설정을 따릅니다.",
   "autostarts.apps": "앱",
   "autostarts.app_settings": "앱 설정",
-  "autostarts.empty": "아직 앱이 없습니다",
+  "autostarts.add_sub": "새 자동 시작 앱",
   "autostarts.select_hint": "왼쪽에서 앱을 선택하세요.",
   "autostarts.add_hint": "VRChat과 함께 시작할 앱을 추가하세요.",
   "autostarts.enabled": "사용",

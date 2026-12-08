@@ -79,10 +79,13 @@ function _astRenderList() {
         list.innerHTML = `<div class="mt-empty">${esc(t('common.loading', 'Loading...'))}</div>`;
         return;
     }
-    if (!_astApps.length) {
-        list.innerHTML = `<div class="mt-empty">${esc(t('autostarts.empty', 'No apps yet'))}</div>`;
-        return;
-    }
+    const addCard = `<div class="fd-group-card ast-add-card" style="margin-bottom:0;" onclick="astAddApp()">
+            <div class="fd-group-icon fd-group-icon-empty" style="display:flex;align-items:center;justify-content:center;"><span class="msi" style="font-size:18px;">add</span></div>
+            <div class="fd-group-card-info">
+                <div class="fd-group-card-name">${esc(t('settings.launch.add_app', 'Add App'))}</div>
+                <div class="fd-group-card-meta">${esc(t('autostarts.add_sub', 'New autostart app'))}</div>
+            </div>
+        </div>`;
     list.innerHTML = _astApps.map(app => {
         const sel = app.id === _astSelectedId;
         const meta = [_astOptionLabel(AST_SCOPES, app.scope), _astFileName(app.target)].filter(Boolean).join(' · ');
@@ -94,7 +97,7 @@ function _astRenderList() {
             </div>
             <label class="toggle" onclick="event.stopPropagation()" title="${esc(t('autostarts.enabled', 'Enabled'))}"><input type="checkbox"${app.enabled ? ' checked' : ''} onchange="astToggle('${jsq(app.id)}', this.checked)"><div class="toggle-track"><div class="toggle-knob"></div></div></label>
         </div>`;
-    }).join('');
+    }).join('') + addCard;
 }
 
 function _astSelectHtml(id, field, list, value) {
