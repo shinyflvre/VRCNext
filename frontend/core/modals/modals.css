@@ -576,7 +576,7 @@ html.modal-refreshing .fd-refresh-spin { animation: modal-refresh-spin 0.8s line
     color: var(--tx3);
 }
 
-.ast-split { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 12px; align-items: start; }
+.ast-split { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 12px; }
 .fd-group-card.ast-add-card { background: transparent; border: 1px dashed var(--brd-lt); padding: 7px 9px; }
 .fd-group-card.ast-add-card:hover { background: var(--bg-hover); }
 
