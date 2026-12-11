@@ -8,6 +8,8 @@ namespace VRCNext.Services;
 public static class DeepLinkService
 {
     public const string Scheme = "vrcn";
+    // ShowWindowCommand is in plain text so a deep link can never send it and Parse won't mistake it for a deep link
+    public const string ShowWindowCommand = "show-window";
     private const string PipeName = "VRCNext_DeepLink";
 
     private static bool IsUuid(string s) => Guid.TryParseExact(s, "D", out _);
@@ -116,16 +118,18 @@ public static class DeepLinkService
 #endif
     }
 
-    public static void Forward(string url)
+    public static bool Forward(string url)
     {
         try
         {
             using var client = new NamedPipeClientStream(".", PipeName, PipeDirection.Out);
             client.Connect(3000);
             using var w = new StreamWriter(client) { AutoFlush = true };
-            w.WriteLine(url);
+            // When VRCNext that was already running freezes and doesn't respond within 3 seconds new instance will not try to open it and instead shows the message "VRCNext is already running"
+            bool finished = w.WriteLineAsync(url).Wait(3000);
+            return finished;
         }
-        catch { }
+        catch { return false; }
     }
 
     public static void StartServer(Action<string> onLink, CancellationToken ct)
