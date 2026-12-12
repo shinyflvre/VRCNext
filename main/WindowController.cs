@@ -263,6 +263,16 @@ public class WindowController
         _linuxWindowHidden = false;
     }
 
+    // On Linux, when VRCNext is covered by another window it needs to get on top, even though it is already shown
+    public void BringToFront()
+    {
+        var window = _core.Window;
+        if (window == null) return;
+        if (OperatingSystem.IsLinux()) LinuxGtkWindow.SetVisible(window, true);
+        else window.SetMinimized(false);
+        _linuxWindowHidden = false;
+    }
+
     public void ToggleWindowVisibility()
     {
         var window = _core.Window;

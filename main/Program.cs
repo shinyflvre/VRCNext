@@ -13,6 +13,10 @@ static class Program
     [DllImport("libc", EntryPoint = "setenv", SetLastError = true)]
     private static extern int LibcSetenv(string name, string value, int overwrite);
 
+    [DllImport("user32.dll")]
+    private static extern bool AllowSetForegroundWindow(uint allowedProcessId);
+    private const uint ASFW_ANY = 0xFFFFFFFF;
+
     [STAThread]
     static void Main(string[] args)
     {
@@ -47,6 +51,14 @@ static class Program
         if (!AcquireMutex("Global\\VRCNext", out var mainMutex, waitMs: isRelaunch ? 10000 : 0))
         {
             if (deepLink != null) { DeepLinkService.Forward(deepLink); return; }
+            // When running VRCNext for the second time it hands the permission to focus window to the first instance of VRCNext, otherwise Windows only flashes the taskbar button
+            if (OperatingSystem.IsWindows())
+                AllowSetForegroundWindow(ASFW_ANY);
+            if (DeepLinkService.Forward(DeepLinkService.ShowWindowCommand))
+            {
+                return;
+            }
+            // Fallback so that when VRCNext is launched again and the already running one can't be reached in 3 sec (is starting or crashing) the user gets at least "already running"
             ShowAlreadyRunningMessage();
             return;
         }
