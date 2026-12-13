@@ -52,7 +52,7 @@ function renderFileList() {
         return;
     }
     e.innerHTML = postedFiles.map((f, i) =>
-        `<div class="file-row"><span class="file-name">${esc(f.name)}</span><span class="file-channel">${esc(f.channel)}</span><span class="file-size">${f.size}</span><span class="file-time">${f.time}</span><button class="file-del" onclick="deleteFile(${i})" title="${esc(t('common.delete', 'Delete'))}"><span class="msi" style="font-size:16px;">delete</span></button></div>`
+        `<div class="file-row"><span class="file-name">${esc(f.name)}</span><span class="file-channel">${esc(f.channel)}</span><span class="file-size">${f.size}</span><span class="file-time">${esc(f.postedAt ? fmtTimeSeconds(f.postedAt) : (f.time || ''))}</span><button class="file-del" onclick="deleteFile(${i})" title="${esc(t('common.delete', 'Delete'))}"><span class="msi" style="font-size:16px;">delete</span></button></div>`
     ).join('');
 }
 

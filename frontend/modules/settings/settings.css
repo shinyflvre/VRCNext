@@ -498,3 +498,9 @@
 .te-foot { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--brd); flex-shrink: 0; }
 .te-foot .vrcn-input, .te-foot .vrcn-button { flex: 0 0 calc(50% - 4px); width: calc(50% - 4px); min-width: 0; height: 32px; box-sizing: border-box; padding-top: 0; padding-bottom: 0; margin: 0; }
 .te-foot .vrcn-button { justify-content: center; }
+
+.df-preview { font-size: calc(14px + var(--fs-off, 0px)); color: var(--tx0); font-weight: 600; }
+.df-preview-short { font-size: calc(11px + var(--fs-off, 0px)); color: var(--tx2); margin-top: 2px; }
+.df-preview-example { margin-bottom: 16px; } /* last preview line: the space before the options */
+.df-options { display: flex; flex-wrap: wrap; gap: 6px; }
+.df-custom.disabled { opacity: .4; pointer-events: none; } /* same look as .sf-toggle-row.disabled */

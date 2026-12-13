@@ -249,6 +249,92 @@
                         </div>
                     </div>
 
+                    <div class="vrcn-panel-card" data-section="appearance" style="display:none;" id="dateFormatCard">
+                        <div class="vrcn-panel-card-header"><span class="msi">calendar_month</span> <span data-i18n="settings.design.date.title">Date &amp; Time Format</span></div>
+                        <div class="set-desc" style="margin:12px 0 14px;" data-i18n="settings.design.date.desc">Choose how dates are shown across VRCNext. Compact spots like lists leave out the weekday and shorten month names.</div>
+                        <div class="sf-section-label" data-i18n="settings.design.date.preview">Preview</div>
+                        <div class="df-preview" id="dateFormatPreviewLong"></div>
+                        <div class="df-preview-short"><span data-i18n="settings.design.date.preview_compact">Compact</span>: <span id="dateFormatPreviewShort"></span></div>
+                        <div class="df-preview-short df-preview-example"><span data-i18n="settings.design.date.example">Example</span>: <span id="dateFormatExampleLong"></span> · <span id="dateFormatExampleShort"></span></div>
+                        <div class="sf-row">
+                            <label data-i18n="settings.design.date.mode">Date</label>
+                            <div class="df-options">
+                                <button class="vrcn-button-round" data-df-key="mode" data-df-value="system" onclick="pickDateFormatOption(this)" data-i18n="settings.design.date.mode_system">Follow system</button>
+                                <button class="vrcn-button-round" data-df-key="mode" data-df-value="custom" onclick="pickDateFormatOption(this)" data-i18n="settings.design.date.mode_custom">Custom</button>
+                            </div>
+                        </div>
+                        <!-- Each button's data-df-key / data-df-value is the setting it sets; settings.js marks the active one and greys these rows out in system mode -->
+                        <div class="df-custom" id="dateFormatCustomRows">
+                            <div class="sf-row">
+                                <label data-i18n="settings.design.date.order">Order</label>
+                                <div class="df-options">
+                                    <button class="vrcn-button-round" data-df-key="order" data-df-value="dmy" onclick="pickDateFormatOption(this)" data-i18n="settings.design.date.order_dmy">Day / Month / Year</button>
+                                    <button class="vrcn-button-round" data-df-key="order" data-df-value="mdy" onclick="pickDateFormatOption(this)" data-i18n="settings.design.date.order_mdy">Month / Day / Year</button>
+                                    <button class="vrcn-button-round" data-df-key="order" data-df-value="ymd" onclick="pickDateFormatOption(this)" data-i18n="settings.design.date.order_ymd">Year / Month / Day</button>
+                                </div>
+                            </div>
+                            <div class="sf-row">
+                                <label data-i18n="settings.design.date.weekday">Weekday</label>
+                                <div class="df-options">
+                                    <button class="vrcn-button-round" data-df-key="weekday" data-df-value="off" onclick="pickDateFormatOption(this)" data-i18n="settings.design.date.off">Off</button>
+                                    <button class="vrcn-button-round" data-df-key="weekday" data-df-value="short" onclick="pickDateFormatOption(this)" data-i18n="settings.design.date.short_name">Short name</button>
+                                    <button class="vrcn-button-round" data-df-key="weekday" data-df-value="long" onclick="pickDateFormatOption(this)" data-i18n="settings.design.date.full_name">Full name</button>
+                                </div>
+                            </div>
+                            <div class="sf-row">
+                                <label data-i18n="settings.design.date.day">Day</label>
+                                <div class="df-options">
+                                    <button class="vrcn-button-round" data-df-key="day" data-df-value="d" onclick="pickDateFormatOption(this)">d</button>
+                                    <button class="vrcn-button-round" data-df-key="day" data-df-value="dd" onclick="pickDateFormatOption(this)">dd</button>
+                                </div>
+                            </div>
+                            <div class="sf-row">
+                                <label data-i18n="settings.design.date.month">Month</label>
+                                <div class="df-options">
+                                    <button class="vrcn-button-round" data-df-key="month" data-df-value="m" onclick="pickDateFormatOption(this)">m</button>
+                                    <button class="vrcn-button-round" data-df-key="month" data-df-value="mm" onclick="pickDateFormatOption(this)">mm</button>
+                                    <button class="vrcn-button-round" data-df-key="month" data-df-value="short" onclick="pickDateFormatOption(this)" data-i18n="settings.design.date.short_name">Short name</button>
+                                    <button class="vrcn-button-round" data-df-key="month" data-df-value="long" onclick="pickDateFormatOption(this)" data-i18n="settings.design.date.full_name">Full name</button>
+                                </div>
+                            </div>
+                            <div class="sf-row">
+                                <label data-i18n="settings.design.date.year">Year</label>
+                                <div class="df-options">
+                                    <button class="vrcn-button-round" data-df-key="year" data-df-value="yy" onclick="pickDateFormatOption(this)">yy</button>
+                                    <button class="vrcn-button-round" data-df-key="year" data-df-value="yyyy" onclick="pickDateFormatOption(this)">yyyy</button>
+                                </div>
+                            </div>
+                            <div class="sf-row">
+                                <label data-i18n="settings.design.date.separator">Separator</label>
+                                <div class="df-options">
+                                    <button class="vrcn-button-round" data-df-key="separator" data-df-value="/" onclick="pickDateFormatOption(this)">/</button>
+                                    <button class="vrcn-button-round" data-df-key="separator" data-df-value="." onclick="pickDateFormatOption(this)">.</button>
+                                    <button class="vrcn-button-round" data-df-key="separator" data-df-value=". " onclick="pickDateFormatOption(this)" data-i18n="settings.design.date.dot_space">Dot + space</button>
+                                    <button class="vrcn-button-round" data-df-key="separator" data-df-value="-" onclick="pickDateFormatOption(this)">-</button>
+                                    <button class="vrcn-button-round" data-df-key="separator" data-df-value=" " onclick="pickDateFormatOption(this)" data-i18n="settings.design.date.space">Space</button>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Time rows: data-tf-key / data-tf-value work like data-df-* above -->
+                        <div class="sf-row">
+                            <label data-i18n="settings.design.time.label">Time</label>
+                            <div class="df-options">
+                                <button class="vrcn-button-round" data-tf-key="mode" data-tf-value="system" onclick="pickTimeFormatOption(this)" data-i18n="settings.design.date.mode_system">Follow system</button>
+                                <button class="vrcn-button-round" data-tf-key="mode" data-tf-value="24h" onclick="pickTimeFormatOption(this)" data-i18n="settings.design.time.24h">24-hour</button>
+                                <button class="vrcn-button-round" data-tf-key="mode" data-tf-value="12h" onclick="pickTimeFormatOption(this)" data-i18n="settings.design.time.12h">12-hour</button>
+                            </div>
+                        </div>
+                        <div class="df-custom" id="timeFormatCustomRows">
+                            <div class="sf-row">
+                                <label data-i18n="settings.design.time.hour">Hour</label>
+                                <div class="df-options">
+                                    <button class="vrcn-button-round" data-tf-key="hour" data-tf-value="h" onclick="pickTimeFormatOption(this)">h</button>
+                                    <button class="vrcn-button-round" data-tf-key="hour" data-tf-value="hh" onclick="pickTimeFormatOption(this)">hh</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- THEMES -->
                     <div class="vrcn-panel-card" data-section="appearance" style="display:none;">
                         <div class="vrcn-panel-card-header"><span class="msi">brush</span> <span data-i18n="settings.design.tabs.themes">Themes</span></div>
