@@ -65,7 +65,7 @@ function ssBuildSelect(host, options, selected, onChange) {
 function ssHourLabel(h) {
     const d = new Date();
     d.setHours(h, 0, 0, 0);
-    if (typeof _dtIs24Hour !== 'undefined' && !_dtIs24Hour) {
+    if (typeof _use24Hour === 'function' && !_use24Hour()) {
         const meridiem = h >= 12 ? 'PM' : 'AM';
         return String(h % 12 || 12) + ' ' + meridiem;
     }

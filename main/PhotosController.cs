@@ -305,6 +305,7 @@ public class PhotosController
                     channel = wh.Name,
                     size = $"{sizeMB:F1} MB",
                     time = VRCNext.Services.Helpers.DateTimeHelper.FormatTimeWithSeconds(record.PostedAt),
+                    postedAt = record.PostedAt.ToString("o"),
                     messageId = record.MessageId,
                     webhookUrl = wh.Url,
                 });
