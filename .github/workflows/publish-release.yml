@@ -48,7 +48,7 @@ jobs:
         run: |
           curl -sL -o vpk.zip "https://github.com/velopack/velopack/releases/download/$VPK_VERSION/vpk.$VPK_VERSION.nupkg"
           mkdir -p vpk-cli
-          unzip -q -o vpk.zip -d vpk-cli
+          pwsh -NoProfile -Command "Expand-Archive -LiteralPath 'vpk.zip' -DestinationPath 'vpk-cli' -Force"
           echo "VPK_DLL=vpk-cli/tools/net9.0/any/vpk.dll" >> "$GITHUB_ENV"
 
       - name: Download previous full nupkg (for delta)
