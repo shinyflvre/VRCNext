@@ -385,12 +385,8 @@ function onVrcNews(items) {
 }
 
 function _fmtNewsDate(str) {
-    if (!str) return '';
-    try {
-        const d = new Date(str);
-        if (isNaN(d.getTime())) return '';
-        return d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
-    } catch { return ''; }
+    if (!str) return ''; // new Date(null) would give 1970
+    return fmtShortDate(str);
 }
 
 

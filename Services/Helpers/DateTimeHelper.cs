@@ -5,6 +5,7 @@ namespace VRCNext.Services.Helpers;
 public static class DateTimeHelper
 {
     public static string ShortDatePattern => CultureInfo.CurrentCulture.DateTimeFormat.ShortDatePattern;
+    public static string LongDatePattern => CultureInfo.CurrentCulture.DateTimeFormat.LongDatePattern;
 
     public static bool Is24Hour =>
         !CultureInfo.CurrentCulture.DateTimeFormat.ShortTimePattern.Contains("tt");

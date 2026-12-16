@@ -50,6 +50,7 @@ renderWebhookCards([{}, {}, {}, {}]);
 renderLanguageChips();
 renderThemeChips();
 renderFontGrid();
+renderDateFormatCard();
 applyFontSizeOffset(currentFontSizeOffset);
 renderDashboard();
 tryLoadLogo();
