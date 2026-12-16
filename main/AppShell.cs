@@ -412,7 +412,7 @@ public partial class AppShell
         _core.HttpCorsToken = _httpCorsToken;
 
         DeepLinkService.RegisterProtocol();
-        DeepLinkService.StartServer(OnDeepLinkReceived, _deepLinkCts.Token);
+        DeepLinkService.StartServer(OnPipeMessage, _deepLinkCts.Token);
 
         VRCNext.Services.Helpers.ImageCacheHelper.Initialize(_vrcApi.GetHttpClient());
         VRCNext.Services.Helpers.PermafailHelper.Initialize();
@@ -1025,6 +1025,18 @@ public partial class AppShell
 #endif
     }
 
+    // Brings window to front and passes deep links (vrcn://)
+    private void OnPipeMessage(string message)
+    {
+        // Reads the first word, space separates so later versions may add more
+        var command = message.Split(' ')[0];
+        if (command == DeepLinkService.ShowWindowCommand)
+        {
+            try { _windowCtrl?.BringToFront(); } catch { }
+            return;
+        }
+        OnDeepLinkReceived(message);
+    }
 
     // Deep links (vrcn://)
 
