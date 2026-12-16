@@ -1,4 +1,20 @@
-﻿# **2027.2.6**
+﻿# **2027.2.7**
+
+## Changes
+* Added a **Date & Time Format** card to **Settings > Appearance**. Choose a custom date order / weekday / day / month / year / separator and a 12- or 24-hour time, or follow the Windows system format.
+* Month names, weekdays and 12-hour markers are shown in the app's language.
+* Launching VRCNext a second time now brings the running window to the front instead of just saying "already running".
+
+## Fixed Bugs
+* Fixed a bug where, on Linux, VRCNext would auto-launch Steam (and therefore SteamVR, if a headset was connected) right after startup whenever "Start if Steam is open" was on, even when the user never touched the relay tool. Steam now only launches after you explicitly start the tool, and it is skipped entirely when Steam (or SteamVR) is already running.
+
+## Internal
+* The in-app updater now checks the fork's own release feed instead of the original repo's.
+* Fixed the Windows build step in the release workflow.
+
+---
+
+# **2027.2.6**
 
 ## Changes
 * Added a **Store** tab to world and group details that shows the items for sale with their prices.
