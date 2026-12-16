@@ -67,7 +67,7 @@ jobs:
         run: |
           dotnet "$VPK_DLL" pack \
             -p publish/win -o releases \
-            -u "$APP_NAME" -v "${{ steps.ver.outputs.version }}" \
+            -u com.hollyntt.vrcnext -v "${{ steps.ver.outputs.version }}" \
             --packTitle "$APP_NAME" --packAuthors "${{ github.repository_owner }}" \
             -e VRCNext.exe -i logo.ico -c win -r win-x64 -y
           ls -lh releases

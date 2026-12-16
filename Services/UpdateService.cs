@@ -1,12 +1,18 @@
 using Velopack;
+using Velopack.Locators;
 using Velopack.Sources;
+using VRCNext;
 
 namespace VRCNext.Services;
 
 public class UpdateService
 {
-    private const string RepoUrl = "https://github.com/shinyflvre/VRCNext";
-    private const string ApiLatest = "https://api.github.com/repos/shinyflvre/VRCNext/releases/latest";
+    // Velopack "app id" baked into each nupkg at pack time (`-u`), and
+    // read back from `sq.version` by the runtime locator on an installed
+    // Windows app. Kept in one place so pack and runtime can't drift.
+    public const string AppId = "com.hollyntt.vrcnext";
+    private const string RepoUrl = "https://github.com/hollyntt/VRCNext";
+    private const string ApiLatest = "https://api.github.com/repos/hollyntt/VRCNext/releases/latest";
 
     private UpdateManager? _mgr;
     private UpdateInfo?    _pending;
@@ -14,8 +20,19 @@ public class UpdateService
 
     public UpdateService()
     {
-        try { _mgr = new UpdateManager(new GithubSource(RepoUrl, null, false)); }
-        catch (Exception ex) { CrashHandler.WriteEntry("UpdateService.Ctor", ex); }
+        if (VelopackLocator.Current?.AppId != AppId)
+        {
+            // This build targets the hollyntt fork; an app installed under a
+            // different Velopack app id (e.g. the original VRCNext) cannot be
+            // managed by us. Skip the Velopack path, fall through to the
+            // release-notes / browser fallback below.
+            _mgr = null;
+        }
+        else
+        {
+            try { _mgr = new UpdateManager(new GithubSource(RepoUrl, null, false)); }
+            catch (Exception ex) { CrashHandler.WriteEntry("UpdateService.Ctor", ex); }
+        }
     }
 
     public async Task<string?> CheckAsync()
