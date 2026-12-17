@@ -28,6 +28,7 @@ public class RelayController : IDisposable
     private bool     _vrcSessionVr;
     private bool     _vrcSessionModeResolved;
     private bool     _vrcSessionHandled;
+    private int      _linuxH264UnlockArmed;
     private (bool vr, DateTime at, int priorPid)? _pendingLaunch;
     private int _vrcCheckBusy;
     private readonly Dictionary<string, DateTime> _launchedExeNames = new(StringComparer.OrdinalIgnoreCase);
@@ -142,6 +143,10 @@ public class RelayController : IDisposable
                 _ = InstallVcAsync();
                 break;
             case "vcStart":
+                // User explicitly started the tool from the UI — arm the
+                // H264-unlock side effect for the periodic steam check.
+                if (OperatingSystem.IsLinux())
+                    Interlocked.Exchange(ref _linuxH264UnlockArmed, 1);
                 StartVcProcess();
                 break;
             case "vcStop":
@@ -374,6 +379,7 @@ public class RelayController : IDisposable
         if (OperatingSystem.IsLinux())
         {
             _linuxH264UnlockApplied = false;
+            Interlocked.Exchange(ref _linuxH264UnlockArmed, 0);
         }
         else
         {
@@ -458,6 +464,19 @@ public class RelayController : IDisposable
 
         try
         {
+            // No-op if Steam is already running: on Linux "Steam" doubles as
+            // the relay's h264 unlock, and starting a second instance can pull
+            // in SteamVR via a connected headset.
+            if (IsSteamRunning())
+            {
+                _linuxH264UnlockApplied = true;
+                _core.SendToJS("vcState", GetVcState());
+                _vroCtrl.UpdateToolStates();
+                return;
+            }
+
+            _core.SendToJS("log", new { msg = "[STEAM] launching steam (reason=h264-unlock, caller=ApplyLinuxH264UnlockAsync)", color = "sec" });
+
             var psi = new ProcessStartInfo
             {
                 FileName = "steam",
@@ -662,8 +681,17 @@ public class RelayController : IDisposable
             catch { return; }
 
             bool steamRunning = OperatingSystem.IsLinux() && IsSteamRunning();
-            if (steamRunning && _core.Settings.YtAutoStartSteam && !_linuxH264UnlockApplied)
+            // Only auto-start Steam for the h264 unlock when the user explicitly
+            // started the tool ("vcStart"). Without this, the periodic monitor
+            // below launches Steam on every app start when YtAutoStartSteam is
+            // on — with no user action and no log line.
+            if (steamRunning && _core.Settings.YtAutoStartSteam
+                && !IsSteamVrRunning()
+                && !_linuxH264UnlockApplied
+                && Volatile.Read(ref _linuxH264UnlockArmed) == 1)
                 StartVcProcess();
+            else
+                Interlocked.Exchange(ref _linuxH264UnlockArmed, 0);
             bool changed = pid != _vrcSessionPid
                 || (pid != 0 && _vrcSessionProcStart != DateTime.MinValue
                     && procStart != DateTime.MinValue && procStart != _vrcSessionProcStart);
@@ -843,7 +871,11 @@ public class RelayController : IDisposable
 
     public static bool IsSteamVrRunning()
     {
-        try { return AnyProcessAlive("vrserver"); }
+        try
+        {
+            return AnyProcessAlive("vrserver")
+                || (OperatingSystem.IsLinux() && AnyProcessAlive("vrcompositor-launcher"));
+        }
         catch { return false; }
     }
 

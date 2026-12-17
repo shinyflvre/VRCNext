@@ -1166,7 +1166,7 @@ function _gevDpFmtDate(year, month, day) {
 function openGevDp(target) {
     _ensureGevDp();
     _gevDpTarget = target;
-    _gevDp24h = _dtIs24Hour;
+    _gevDp24h = _use24Hour();
     const existing = document.getElementById(target === 'start' ? 'gevStart' : 'gevEnd')?.value || '';
     if (existing) {
         const [datePart, timePart] = existing.split('T');

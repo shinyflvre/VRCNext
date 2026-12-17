@@ -132,6 +132,8 @@ function saveSettings() {
             randomDashBg: document.getElementById('setRandomBg').checked,
             clockEnabled: document.getElementById('setClockEnabled').checked,
             dateEnabled: document.getElementById('setDateEnabled').checked,
+            dateFormat: _dateFormatPref,
+            timeFormat: _timeFormatPref,
             showVrcPlus: document.getElementById('setShowVrcPlus').checked,
             showVrcCredits: document.getElementById('setShowVrcCredits').checked,
             showApiHealth: document.getElementById('setShowApiHealth').checked,
@@ -620,6 +622,7 @@ function loadSettingsToUI(s) {
     document.getElementById('setRandomBg').checked = randomBg;
     document.getElementById('setClockEnabled').checked = s.ClockEnabled ?? s.clockEnabled ?? false;
     document.getElementById('setDateEnabled').checked = s.DateEnabled ?? s.dateEnabled ?? false;
+    loadDateTimeFormatFromSettings(s);
     document.getElementById('setShowVrcPlus').checked = s.ShowVrcPlus ?? s.showVrcPlus ?? true;
     document.getElementById('setShowVrcCredits').checked = s.ShowVrcCredits ?? s.showVrcCredits ?? true;
     document.getElementById('setShowApiHealth').checked = s.ShowApiHealth ?? s.showApiHealth ?? true;
@@ -2267,6 +2270,53 @@ function _fotUpdateFavOnly() {
     const row = document.getElementById('fotFavRow');
     if (row) row.classList.toggle('disabled', !enabled);
 }
+
+// Each option button carries data-df-key (which setting) and data-df-value (its value)
+function renderDateFormatCard() {
+    const card = document.getElementById('dateFormatCard');
+    if (!card) return;
+    card.querySelectorAll('[data-df-key]').forEach(btn => {
+        btn.classList.toggle('active', _dateFormatPref[btn.dataset.dfKey] === btn.dataset.dfValue);
+    });
+    document.getElementById('dateFormatCustomRows').classList.toggle('disabled', _dateFormatPref.mode !== 'custom');
+    // Time rows: the Hour row is greyed out while Windows decides
+    card.querySelectorAll('[data-tf-key]').forEach(btn => {
+        btn.classList.toggle('active', _timeFormatPref[btn.dataset.tfKey] === btn.dataset.tfValue);
+    });
+    document.getElementById('timeFormatCustomRows').classList.toggle('disabled', _timeFormatPref.mode === 'system');
+    renderDateFormatPreview();
+    // Fixed example: day, month and hour are single digits and day ≠ month, so d/dd, m/mm, h/hh, the order and yy/yyyy all look different
+    const example = new Date(2024, 4, 9, 8, 12); // 9 May 2024, 08:12; months count from 0, so 4 = May
+    document.getElementById('dateFormatExampleLong').textContent = fmtLongDate(example);
+    document.getElementById('dateFormatExampleShort').textContent = fmtShortDate(example) + ' · ' + fmtTime(example);
+}
+
+// Preview of now, through the real formatters, so it always matches what the app shows
+function renderDateFormatPreview() {
+    const now = new Date();
+    document.getElementById('dateFormatPreviewLong').textContent = fmtLongDate(now);
+    document.getElementById('dateFormatPreviewShort').textContent = fmtShortDate(now) + ' · ' + fmtTime(now);
+}
+
+// Ticks like the top bar clock, so the preview time doesn't stop at the moment Settings was opened; only while the card is visible
+setInterval(() => {
+    if (document.getElementById('dateFormatCard')?.offsetParent) renderDateFormatPreview();
+}, 1000);
+
+// Saves on every click, like the other Appearance settings (there is no Save button)
+function pickDateFormatOption(btn) {
+    setDateFormatPref({ [btn.dataset.dfKey]: btn.dataset.dfValue });
+    renderDateFormatCard();
+}
+
+// Same for the time rows
+function pickTimeFormatOption(btn) {
+    setTimeFormatPref({ [btn.dataset.tfKey]: btn.dataset.tfValue });
+    renderDateFormatCard();
+}
+
+// Month and weekday names in the preview follow the app language
+document.documentElement.addEventListener('languagechange', renderDateFormatCard);
 
 
 document.documentElement.addEventListener('languagechange', sndPopulateSelects);

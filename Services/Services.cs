@@ -358,6 +358,15 @@ public class AppSettings
     public bool RandomDashBg { get; set; } = false;
     public bool ClockEnabled { get; set; } = false;
     public bool DateEnabled { get; set; } = false;
+    public string DateFormatMode { get; set; } = "system";
+    public string DateFormatOrder { get; set; } = "dmy";
+    public string DateFormatWeekday { get; set; } = "off";
+    public string DateFormatDay { get; set; } = "d";
+    public string DateFormatMonth { get; set; } = "m";
+    public string DateFormatYear { get; set; } = "yyyy";
+    public string DateFormatSeparator { get; set; } = "/";
+    public string TimeFormatMode { get; set; } = "system";
+    public string TimeFormatHour { get; set; } = "h";
     public bool ShowVrcPlus { get; set; } = true;
     public bool ShowVrcCredits { get; set; } = true;
     public bool ShowApiHealth { get; set; } = true;

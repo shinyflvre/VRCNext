@@ -1,10 +1,140 @@
 // Global date/time format (received from Windows system via C#)
 let _dtShortPattern = 'dd.MM.yyyy'; // e.g. "dd.MM.yyyy", "M/d/yyyy", "yyyy-MM-dd"
+let _dtLongPattern = ''; // e.g. "dd MMMM yyyy", "dddd, MMMM d, yyyy"; empty until C# sends it
 let _dtIs24Hour = true;
 
 function applyDateTimeFormat(payload) {
     if (payload?.shortDatePattern) _dtShortPattern = payload.shortDatePattern;
+    if (payload?.longDatePattern) _dtLongPattern = payload.longDatePattern;
     if (typeof payload?.is24Hour === 'boolean') _dtIs24Hour = payload.is24Hour;
+    if (typeof renderDateFormatCard === 'function') renderDateFormatCard(); // the Settings preview is drawn before these patterns arrive
+}
+
+// User date format (Settings → Appearance). 'system' keeps the Windows pattern above.
+// Allowed values per setting. The first one is the default, the same as in C# (AppSettings, ApplySettings).
+// 'short'/'long' are passed straight to toLocaleDateString, so keep those names
+const DATE_FORMAT_OPTIONS = {
+    mode: ['system', 'custom'],
+    order: ['dmy', 'mdy', 'ymd'],
+    weekday: ['off', 'short', 'long'],
+    day: ['d', 'dd'],
+    month: ['m', 'mm', 'short', 'long'],
+    year: ['yyyy', 'yy'],
+    separator: ['/', '.', '. ', '-', ' '],
+};
+// { mode: 'system', order: 'dmy', … }: the first value of each list above
+const DATE_FORMAT_DEFAULTS = Object.fromEntries(Object.entries(DATE_FORMAT_OPTIONS).map(([key, values]) => [key, values[0]]));
+
+// Defaults until C# sends the saved format with 'loadSettings' (right after 'ready')
+let _dateFormatPref = { ...DATE_FORMAT_DEFAULTS }; // a copy, so later changes can't alter the defaults
+
+// Keeps each saved value only if it's an allowed one, otherwise the default (the first in its list).
+// Same check as C# ApplySettings, in case settings.json was edited by hand.
+function _checkedFormat(options, saved) {
+    const pref = {};
+    for (const key in options) pref[key] = options[key].includes(saved[key]) ? saved[key] : options[key][0];
+    return pref;
+}
+
+// Called from loadSettingsToUI. C# keeps the formats in settings.json as DateFormatMode … DateFormatSeparator
+// and TimeFormatMode, TimeFormatHour.
+function loadDateTimeFormatFromSettings(s) {
+    _dateFormatPref = _checkedFormat(DATE_FORMAT_OPTIONS, {
+        mode: s.DateFormatMode, order: s.DateFormatOrder, weekday: s.DateFormatWeekday, day: s.DateFormatDay,
+        month: s.DateFormatMonth, year: s.DateFormatYear, separator: s.DateFormatSeparator,
+    });
+    _timeFormatPref = _checkedFormat(TIME_FORMAT_OPTIONS, { mode: s.TimeFormatMode, hour: s.TimeFormatHour });
+    // Both were drawn with the defaults before the saved format arrived
+    if (typeof renderDateFormatCard === 'function') renderDateFormatCard();
+    if (typeof updateClock === 'function') updateClock();
+}
+
+// Changes go through here so the in-memory format and the saved copy can't drift apart
+function setDateFormatPref(changes) {
+    _dateFormatPref = { ..._dateFormatPref, ...changes };
+    if (typeof autoSave === 'function') autoSave();
+    // The top bar is always visible, so redraw it now instead of at the next tick
+    if (typeof updateClock === 'function') updateClock();
+}
+
+// User time format (same card). 'system' keeps the Windows 12/24h choice.
+// Allowed values, first = default, the same as in C# (AppSettings, ApplySettings). Minutes and seconds always have two digits.
+const TIME_FORMAT_OPTIONS = {
+    mode: ['system', '24h', '12h'],
+    hour: ['h', 'hh'],
+};
+let _timeFormatPref = _checkedFormat(TIME_FORMAT_OPTIONS, {}); // nothing saved = the defaults, until C# sends the saved format
+
+// Same as setDateFormatPref, for the time rows of the card
+function setTimeFormatPref(changes) {
+    _timeFormatPref = { ..._timeFormatPref, ...changes };
+    if (typeof autoSave === 'function') autoSave();
+    if (typeof updateClock === 'function') updateClock();
+}
+
+// 24-hour or not: the setting, or Windows' choice in 'system' mode. Also used by the status schedule and the event date picker.
+function _use24Hour() {
+    return _timeFormatPref.mode === 'system' ? _dtIs24Hour : _timeFormatPref.mode === '24h';
+}
+
+// 24h or 12h in the app language ("8:12 PM", "午後8:12"); 'h' = hour without leading zero, 'hh' = always two digits.
+// 12h uses each language's own cycle: English midnight is "12:30 AM", Japanese "午前0:30".
+function _fmtCustomTime(dt, withSeconds) {
+    const opts = { hour: _timeFormatPref.hour === 'hh' ? '2-digit' : 'numeric', minute: '2-digit' };
+    if (_use24Hour()) opts.hourCycle = 'h23'; else opts.hour12 = true;
+    if (withSeconds) opts.second = '2-digit';
+    return new Intl.DateTimeFormat(getLanguageLocale(), opts).formatToParts(dt)
+        // en-US writes "08" in 24h even for 'numeric', so 'h' removes the zero itself
+        .map(p => p.type === 'hour' && _timeFormatPref.hour === 'h' ? String(Number(p.value)) : p.value)
+        .join('');
+}
+
+// '. ' separator: a dot after numbers ("28. 11. 2026", "28. November 2026"),
+// but a comma after a number that follows a month name ("November 08, 2026")
+function _joinDotSpace(parts) {
+    const isNum = p => /^\d+$/.test(p);
+    return parts.map((p, i) => {
+        if (i === parts.length - 1 || !isNum(p)) return p; // last part or a month name: no punctuation
+        return i > 0 && !isNum(parts[i - 1]) ? p + ',' : p + '.';
+    }).join(' ');
+}
+
+// Full month name as written next to a day: Russian "28 ноября", not "ноябрь" (most languages have one form).
+// Asks Intl for "day + month" and keeps only the month part. Used by Custom and "Follow system" alike.
+function _monthLongWithDay(dt, locale) {
+    const month = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long' })
+        .formatToParts(dt).find(p => p.type === 'month')?.value;
+    // Japanese/Chinese/Korean split "11月" into "11" + "月" here, so a bare number means: use the name on its own
+    return month && !/^\d+$/.test(month) ? month : dt.toLocaleDateString(locale, { month: 'long' });
+}
+
+// compact = short spots (fmtShortDate): no weekday, month name shortened
+function _buildCustomDate(dt, pref, compact) {
+    const locale = getLanguageLocale();
+    const d = dt.getDate();
+    const m = dt.getMonth() + 1; // getMonth() is 0-based
+    const y = String(dt.getFullYear());
+    let month;
+    if (pref.month === 'long' || pref.month === 'short') {
+        // Name in the app's language (not Windows'), from the webview's built-in locale data
+        // Short names stay as they are: next to a day, some languages turn the short name into a number ("11")
+        month = pref.month === 'long' && !compact
+            ? _monthLongWithDay(dt, locale)
+            : dt.toLocaleDateString(locale, { month: 'short' });
+        if (pref.separator === '.') month = month.replace(/\.$/, ''); // some locales end short names with "." ("Nov.")
+    } else {
+        month = pref.month === 'mm' ? String(m).padStart(2, '0') : String(m);
+    }
+    // Keys match the letters in pref.order, so 'mdy' picks parts.m, parts.d, parts.y in that order
+    const parts = {
+        d: pref.day === 'dd' ? String(d).padStart(2, '0') : String(d),
+        m: month,
+        y: pref.year === 'yy' ? y.slice(-2) : y,
+    };
+    const ordered = pref.order.split('').map(k => parts[k]);
+    const date = pref.separator === '. ' ? _joinDotSpace(ordered) : ordered.join(pref.separator);
+    if (compact || pref.weekday === 'off') return date;
+    return dt.toLocaleDateString(locale, { weekday: pref.weekday }) + ', ' + date;
 }
 
 // Apply pattern tokens in safe order (longest first to avoid partial replacement)
@@ -21,9 +151,31 @@ function _applyDatePat(dt, pattern) {
         .replace(/d/g, String(d));
 }
 
+// "Follow system" long date: the Windows long pattern (.NET tokens), with names in the app language
+function _applyLongDatePat(dt, pattern) {
+    const locale = getLanguageLocale();
+    const name = opts => dt.toLocaleDateString(locale, opts);
+    const d = dt.getDate(), m = dt.getMonth() + 1, y = String(dt.getFullYear());
+    const fields = {
+        dddd: () => name({ weekday: 'long' }), ddd: () => name({ weekday: 'short' }),
+        dd: () => String(d).padStart(2, '0'), d: () => String(d),
+        MMMM: () => _monthLongWithDay(dt, locale), MMM: () => name({ month: 'short' }),
+        MM: () => String(m).padStart(2, '0'), M: () => String(m),
+        yyyy: () => y, yy: () => y.slice(-2), y: () => String(Number(y.slice(-2))),
+    };
+    // Quoted text and \x are literal, runs of d / M / y are fields, everything else (spaces, dots, commas) is kept
+    return pattern.replace(/'[^']*'|"[^"]*"|\\.|d+|M+|y+/g, tok => {
+        if (tok[0] === "'" || tok[0] === '"') return tok.slice(1, -1);
+        if (tok[0] === '\\') return tok[1];
+        if (tok[0] === 'y') return fields[tok.length >= 3 ? 'yyyy' : tok]();
+        return fields[tok.slice(0, 4)]();
+    });
+}
+
 function fmtShortDate(d) {
     const dt = d instanceof Date ? d : new Date(d);
     if (!dt || isNaN(dt)) return '';
+    if (_dateFormatPref.mode === 'custom') return _buildCustomDate(dt, _dateFormatPref, true);
     return _applyDatePat(dt, _dtShortPattern);
 }
 
@@ -31,6 +183,8 @@ function fmtShortDate(d) {
 function fmtLongDate(d) {
     const dt = d instanceof Date ? d : new Date(d);
     if (!dt || isNaN(dt)) return '';
+    if (_dateFormatPref.mode === 'custom') return _buildCustomDate(dt, _dateFormatPref, false);
+    if (_dtLongPattern) return _applyLongDatePat(dt, _dtLongPattern); // the code below is the fallback until C# sends the pattern
     const monthName = dt.toLocaleDateString(getLanguageLocale(), { month: 'long' });
     const day = String(dt.getDate()).padStart(2, '0');
     const year = dt.getFullYear();
@@ -46,6 +200,7 @@ function fmtLongDate(d) {
 function fmtTime(d) {
     const dt = d instanceof Date ? d : new Date(d);
     if (!dt || isNaN(dt)) return '';
+    if (_timeFormatPref.mode !== 'system') return _fmtCustomTime(dt, false);
     const h = dt.getHours();
     const min = String(dt.getMinutes()).padStart(2, '0');
     if (_dtIs24Hour) return String(h).padStart(2, '0') + ':' + min;
@@ -56,6 +211,7 @@ function fmtTime(d) {
 function fmtTimeSeconds(d) {
     const dt = d instanceof Date ? d : new Date(d);
     if (!dt || isNaN(dt)) return '';
+    if (_timeFormatPref.mode !== 'system') return _fmtCustomTime(dt, true);
     const sec = String(dt.getSeconds()).padStart(2, '0');
     if (_dtIs24Hour) {
         return fmtTime(dt) + ':' + sec;
@@ -1834,7 +1990,7 @@ function updateClock() {
     const timeEl = document.getElementById('clock');
     const dateEl = document.getElementById('clockDate');
     if (timeEl && _clockEnabled) timeEl.textContent = fmtTime(n);
-    if (dateEl && _dateEnabled) dateEl.textContent = fmtShortDate(n);
+    if (dateEl && _dateEnabled) dateEl.textContent = fmtLongDate(n);
 }
 
 function toggleNavGroup(id) {

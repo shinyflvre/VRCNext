@@ -705,6 +705,7 @@ public class AuthController
         _core.SendToJS("dateTimeFormat", new
         {
             shortDatePattern = VRCNext.Services.Helpers.DateTimeHelper.ShortDatePattern,
+            longDatePattern = VRCNext.Services.Helpers.DateTimeHelper.LongDatePattern,
             is24Hour = VRCNext.Services.Helpers.DateTimeHelper.Is24Hour,
         });
         _core.SendToJS("favoritesLoaded", _photos.Favorites);
@@ -768,9 +769,9 @@ public class AuthController
             client.DefaultVersionPolicy = System.Net.Http.HttpVersionPolicy.RequestVersionOrLower;
             client.Timeout = TimeSpan.FromSeconds(15);
             client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", AppInfo.UserAgent);
-            var resp = await client.GetAsync($"https://api.github.com/repos/shinyflvre/VRCNext/releases/tags/v{AppInfo.Version}");
+            var resp = await client.GetAsync($"https://api.github.com/repos/hollyntt/VRCNext/releases/tags/v{AppInfo.Version}");
             if (!resp.IsSuccessStatusCode)
-                resp = await client.GetAsync("https://api.github.com/repos/shinyflvre/VRCNext/releases/latest");
+                resp = await client.GetAsync("https://api.github.com/repos/hollyntt/VRCNext/releases/latest");
             if (!resp.IsSuccessStatusCode) return "";
             var body = await resp.Content.ReadAsStringAsync();
             var notes = JObject.Parse(body)["body"]?.ToString() ?? "";
@@ -2142,6 +2143,35 @@ public class AuthController
             _core.Settings.RandomDashBg = data["randomDashBg"]?.Value<bool>() ?? false;
             _core.Settings.ClockEnabled  = data["clockEnabled"]?.Value<bool>()  ?? false;
             _core.Settings.DateEnabled   = data["dateEnabled"]?.Value<bool>()   ?? false;
+            
+            var dateFormat = data["dateFormat"];
+            if (dateFormat != null)
+            {
+                var dateFormatCheckMode             = dateFormat["mode"]?.ToString();
+                _core.Settings.DateFormatMode       = dateFormatCheckMode is "system" or "custom" ? dateFormatCheckMode : "system";
+                var dateFormatCheckOrder            = dateFormat["order"]?.ToString();
+                _core.Settings.DateFormatOrder      = dateFormatCheckOrder is "dmy" or "mdy" or "ymd" ? dateFormatCheckOrder : "dmy";
+                var dateFormatCheckWeekday          = dateFormat["weekday"]?.ToString();
+                _core.Settings.DateFormatWeekday    = dateFormatCheckWeekday is "off" or "short" or "long" ? dateFormatCheckWeekday : "off";
+                var dateFormatCheckDay              = dateFormat["day"]?.ToString();
+                _core.Settings.DateFormatDay        = dateFormatCheckDay is "d" or "dd" ? dateFormatCheckDay : "d";
+                var dateFormatCheckMonth            = dateFormat["month"]?.ToString();
+                _core.Settings.DateFormatMonth      = dateFormatCheckMonth is "m" or "mm" or "short" or "long" ? dateFormatCheckMonth : "m";
+                var dateFormatCheckYear             = dateFormat["year"]?.ToString();
+                _core.Settings.DateFormatYear       = dateFormatCheckYear is "yyyy" or "yy" ? dateFormatCheckYear : "yyyy";
+                var dateFormatCheckSeparator        = dateFormat["separator"]?.ToString();
+                _core.Settings.DateFormatSeparator  = dateFormatCheckSeparator is "/" or "." or ". " or "-" or " " ? dateFormatCheckSeparator : "/";
+            }
+            
+            var timeFormat = data["timeFormat"];
+            if (timeFormat != null)
+            {
+                var timeFormatCheckMode         = timeFormat["mode"]?.ToString();
+                _core.Settings.TimeFormatMode   = timeFormatCheckMode is "system" or "24h" or "12h" ? timeFormatCheckMode : "system";
+                var timeFormatCheckHour         = timeFormat["hour"]?.ToString();
+                _core.Settings.TimeFormatHour   = timeFormatCheckHour is "h" or "hh" ? timeFormatCheckHour : "h";
+            }
+
             _core.Settings.ShowVrcPlus    = data["showVrcPlus"]?.Value<bool>()    ?? true;
             _core.Settings.ShowVrcCredits = data["showVrcCredits"]?.Value<bool>() ?? true;
             _core.Settings.ShowApiHealth  = data["showApiHealth"]?.Value<bool>()  ?? true;
