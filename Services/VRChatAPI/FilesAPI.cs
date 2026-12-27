@@ -157,7 +157,7 @@ public class FilesAPI(VRChatApiService ctx)
         ctx.Log($"UploadFileSegment [{segment}]: start [{(int)startResp.StatusCode}] preview={startBody[..Math.Min(200, startBody.Length)]}");
         var uploadUrl = JObject.Parse(startBody)["url"]?.ToString();
 
-        if (!string.IsNullOrEmpty(uploadUrl))
+        if (!string.IsNullOrEmpty(uploadUrl) && IsTrustedUploadUrl(uploadUrl))
         {
             ctx.Log($"UploadFileSegment [{segment}]: PUT to CDN");
             var fileContent = new ByteArrayContent(data);
@@ -179,12 +179,30 @@ public class FilesAPI(VRChatApiService ctx)
             }
             ctx.Log($"UploadFileSegment [{segment}]: CDN [{(int)cdnResp.StatusCode}]");
         }
+        else if (!string.IsNullOrEmpty(uploadUrl))
+        {
+            ctx.Log($"UploadFileSegment [{segment}]: SKIPPED untrusted upload URL from API response");
+        }
 
         var finishUrl = $"{VRChatApiService.BASE}/file/{fileId}/{version}/{segment}/finish";
         var finishBody = JsonConvert.SerializeObject(new { maxParts = 0, nextPartNumber = 0 });
         ctx.Log($"UploadFileSegment [{segment}]: PUT finish");
         var finishResp = await ctx._http.PutAsync(finishUrl, new StringContent(finishBody, Encoding.UTF8, "application/json"));
         ctx.Log($"UploadFileSegment [{segment}]: finish [{(int)finishResp.StatusCode}]");
+    }
+
+    // The API response picks the upload URL; only accept VRChat-owned endpoints so a
+    // tampered/MITM'd response can't redirect the avatar bytes to an attacker server.
+    private static bool IsTrustedUploadUrl(string url)
+    {
+        if (url.StartsWith(VRChatApiService.BASE, StringComparison.OrdinalIgnoreCase)) return true;
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) ||
+            uri.Scheme != "https" ||
+            string.IsNullOrEmpty(uri.Host))
+            return false;
+        var host = uri.Host;
+        return host.EndsWith(".amazonaws.com", StringComparison.OrdinalIgnoreCase)
+            || host.EndsWith(".cloudfront.net", StringComparison.OrdinalIgnoreCase);
     }
 
     private static async Task<byte[]> ComputeRsyncSignatureAsync(byte[] bytes)

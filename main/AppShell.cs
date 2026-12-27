@@ -1530,6 +1530,21 @@ public partial class AppShell
 
     private async Task HandleHttpAsync(System.Net.HttpListenerContext ctx)
     {
+        // Content-Security-Policy for the pages we serve: the frontend only talks to
+        // our own localhost server (with a token-protected CORS allowlist), plus
+        // VRChat's public file CDN for <img> thumbnails, and the youtube-nocookie
+        // embed. Everything else (scripts/objects/connect) is blocked.
+        ctx.Response.Headers["Content-Security-Policy"] =
+            "default-src 'self' https://i.vrchat.com; " +
+            "img-src 'self' https://i.vrchat.com https://*.vrchat.com https://i.vrchatcloud.com; " +
+            "frame-src https://www.youtube-nocookie.com; " +
+            "style-src 'self'; " +
+            "media-src 'self' https://i.vrchat.com; " +
+            "connect-src 'self'; " +
+            "object-src 'none'; base-uri 'none'";
+        ctx.Response.Headers["X-Content-Type-Options"] = "nosniff";
+        ctx.Response.Headers["X-Frame-Options"] = "DENY";
+
         var path    = ctx.Request.Url?.AbsolutePath ?? "/";
         var isThumb = ctx.Request.Url?.Query?.Contains("thumb=1") == true;
         var isFrontendRequest = path.StartsWith("/app/", StringComparison.Ordinal);

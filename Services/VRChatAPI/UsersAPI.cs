@@ -8,6 +8,17 @@ public class UsersAPI(VRChatApiService ctx)
 {
     private readonly Dictionary<string, Task<JObject?>> _userFetchTasks = new();
 
+    // Status keys accepted by the VRChat API. Unknown keys are rejected with 400.
+    // (away/dnd/invisible/brb etc. exist in the VRChat web client but VRCNext only
+    // uses the four below — keep the whitelist aligned with the UI's STATUS_LIST.)
+    public static readonly HashSet<string> ValidStatusKeys = new(StringComparer.Ordinal)
+    {
+        "active", "join me", "ask me", "busy",
+    };
+
+    public static bool IsValidStatusKey(string? key) =>
+        !string.IsNullOrWhiteSpace(key) && ValidStatusKeys.Contains(key);
+
     public Task<JObject?> GetUserAsync(string userId)
     {
         if (!ctx.IsLoggedIn || string.IsNullOrEmpty(userId)) return Task.FromResult<JObject?>(null);

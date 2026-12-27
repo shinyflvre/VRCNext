@@ -607,7 +607,9 @@ public class InstanceController
                 {
                     try
                     {
-                        var worldIds = msg["worldIds"]?.ToObject<List<string>>() ?? new();
+                        var worldIds = (msg["worldIds"]?.ToObject<List<string>>() ?? new())
+                            .Where(w => !string.IsNullOrWhiteSpace(w) && (w.StartsWith("wrld_", StringComparison.Ordinal) || w.StartsWith("b_", StringComparison.Ordinal)))
+                            .ToList();
                         var tasks = worldIds.Select(async wid =>
                         {
                             try
@@ -664,7 +666,9 @@ public class InstanceController
                 {
                     try
                     {
-                        var groupIds = msg["groupIds"]?.ToObject<List<string>>() ?? new();
+                        var groupIds = (msg["groupIds"]?.ToObject<List<string>>() ?? new())
+                            .Where(g => !string.IsNullOrWhiteSpace(g) && g.StartsWith("grp_", StringComparison.Ordinal))
+                            .ToList();
                         var tasks = groupIds.Select(async gid =>
                         {
                             try

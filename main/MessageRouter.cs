@@ -473,6 +473,20 @@ public partial class AppShell
             if (IsWindowsOnlyAction(action)) return;
 #endif
 
+            // VRChat account mutations — require an active login so an unauthenticated
+            // session (or a replayed message) can't touch the user's VRChat profile.
+            if (action is "vrcUpdateStatus" or "vrcUpdateProfile" or "vrcUpdateProfileBanner"
+                or "vrcUpdateProfileBackground" or "vrcUpdateBadge" or "vrcSaveProfileTheme"
+                or "vrcDeleteProfileTheme" or "vrcSetActiveProfileTheme"
+                or "vrcRemoveMyInstance" or "vrcBatchInvite")
+            {
+                if (!_core.VrcApi.IsLoggedIn)
+                {
+                    SendToJS("log", new { msg = $"VRChat action '{action}' ignored: not logged in", color = "warn" });
+                    return;
+                }
+            }
+
             switch (action)
             {
                 case "ready":
@@ -848,10 +862,20 @@ public partial class AppShell
 
                 // Update own status
                 case "vrcUpdateStatus":
+                {
+                    // Whitelist the status key so an injected / tampered message can't
+                    // send arbitrary status strings (VRChat rejects unknown ones with 400
+                    // anyway, but validate locally and keep the log clean).
                     var newStatus = msg["status"]?.ToString() ?? "active";
+                    if (!VRCNext.Services.UsersAPI.IsValidStatusKey(newStatus))
+                    {
+                        SendToJS("log", new { msg = $"VRChat: rejected unknown status key '{newStatus}'", color = "err" });
+                        break;
+                    }
                     var newDesc = msg["statusDescription"]?.ToString() ?? "";
                     await _friends.UpdateStatusAsync(newStatus, newDesc);
                     break;
+                }
 
                 // Update own profile (bio, pronouns, links, languages, icon, banner)
                 case "vrcSaveProfileTheme":
@@ -1002,8 +1026,18 @@ public partial class AppShell
 
                 // Multi-Invite delegated to FriendsController
                 case "vrcBatchInvite":
+                {
+                    // Cap the batch so an injected/tampered message can't fan out
+                    // invites at scale (the loop below already paces at 1.5s each).
+                    var inviteIds = msg["userIds"]?.ToObject<List<string>>() ?? new();
+                    if (inviteIds.Count > 50)
+                    {
+                        SendToJS("log", new { msg = $"vrcBatchInvite: rejected batch of {inviteIds.Count} (max 50)", color = "err" });
+                        break;
+                    }
                     await _friends.HandleMessage(action, msg);
                     break;
+                }
 
                 case "vrcGetMyInstances":
                     await _instance.HandleMessage(action, msg);

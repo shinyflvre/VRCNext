@@ -28,8 +28,31 @@ function pinsList() { _pinsRefresh(); return _pins.slice(); }
 
 // Pulls name/image from the caches SmartSearch already reads, so a pin created from a
 // context menu that only knows an id still gets a label and a thumbnail.
+//
+// Look up known global cache names without eval: `typeof` on an undeclared identifier
+// throws a ReferenceError that eval then swallowed, so a direct read in try/catch is
+// equivalent and avoids code execution through string interpolation.
+const _PINS_VAR_NAMES = new Set([
+    'vrcFriendsData', 'searchState', 'currentInstanceData',
+    'favWorldsData', '_visitedWorldsData', '_myWorldsData', 'dashWorldCache',
+    '_popularCache', '_activeCache', '_recentCache', '_worldDiscoverData',
+    'myGroups', 'currentGroupDetail',
+    'avatarsData', 'favAvatarsData', 'avatarFavData', 'hiddenAvatarData',
+    '_recentAvatarsData', 'avatarSearchResults',
+    'currentFriendDetail', 'currentVrcUser', '_currentWorldDetail', '_currentGroupDetailFull',
+]);
 function _pinsVar(name) {
-    try { return eval(`typeof ${name} !== 'undefined' ? ${name} : undefined`); } catch { return undefined; }
+    // The identifier only ever comes from the whitelist above — never from
+    // network data — so interpolating it into a Function body is safe. This
+    // reads the global scope the same way the old `eval` did (including
+    // top-level `let` bindings that `window[name]` can't see), but runs the
+    // body in non-strict mode so `typeof` on an undeclared name yields
+    // "undefined" instead of throwing like it would here.
+    if (!_PINS_VAR_NAMES.has(name)) return undefined;
+    try {
+        const probe = new Function('return (typeof ' + name + " !== 'undefined') ? " + name + ' : undefined;');
+        return probe();
+    } catch { return undefined; }
 }
 
 function _pinsSources(type) {
