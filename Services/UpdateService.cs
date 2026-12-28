@@ -17,6 +17,8 @@ public class UpdateService
     private UpdateManager? _mgr;
     private UpdateInfo?    _pending;
     private string?        _ghReleaseUrl;
+    private string?        _linuxAppImageUrl;
+    private string?        _linuxDownloadedPath;
 
     public UpdateService()
     {
@@ -68,6 +70,17 @@ public class UpdateService
             if (latest <= current) return null;
 
             _ghReleaseUrl = json["html_url"]?.ToString() ?? $"{RepoUrl}/releases/latest";
+            _linuxAppImageUrl = json["assets"]?
+                .Children<Newtonsoft.Json.Linq.JObject>()
+                .Select(a => new
+                {
+                    Name = a["name"]?.ToString() ?? "",
+                    Url = a["browser_download_url"]?.ToString() ?? "",
+                })
+                .Where(a => a.Name.EndsWith(".AppImage", StringComparison.OrdinalIgnoreCase)
+                    && a.Name.Contains($"-{tag}-", StringComparison.OrdinalIgnoreCase))
+                .Select(a => a.Url)
+                .FirstOrDefault();
             return tag;
         }
         catch { return null; }
@@ -80,6 +93,40 @@ public class UpdateService
             await _mgr.DownloadUpdatesAsync(_pending, onProgress);
             return;
         }
+
+        if (!OperatingSystem.IsLinux() || string.IsNullOrEmpty(_linuxAppImageUrl))
+        {
+            onProgress(100);
+            return;
+        }
+
+        var appImageName = Path.GetFileName(new Uri(_linuxAppImageUrl).AbsolutePath);
+        var updateDir = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "VRCNext", "updates");
+        Directory.CreateDirectory(updateDir);
+        _linuxDownloadedPath = Path.Combine(updateDir, appImageName);
+
+        using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
+        http.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", AppInfo.UserAgent);
+        using var response = await http.GetAsync(_linuxAppImageUrl, HttpCompletionOption.ResponseHeadersRead);
+        response.EnsureSuccessStatusCode();
+        var total = response.Content.Headers.ContentLength;
+        await using var input = await response.Content.ReadAsStreamAsync();
+        await using var output = new FileStream(_linuxDownloadedPath, FileMode.Create, FileAccess.Write, FileShare.None);
+        var buffer = new byte[128 * 1024];
+        long downloaded = 0;
+        int read;
+        while ((read = await input.ReadAsync(buffer)) > 0)
+        {
+            await output.WriteAsync(buffer.AsMemory(0, read));
+            downloaded += read;
+            if (total is > 0)
+                onProgress((int)Math.Clamp(downloaded * 100L / total.Value, 0, 100));
+        }
+        await output.FlushAsync();
+        File.SetUnixFileMode(_linuxDownloadedPath,
+            UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute |
+            UnixFileMode.GroupRead | UnixFileMode.GroupExecute | UnixFileMode.OtherRead | UnixFileMode.OtherExecute);
         onProgress(100);
     }
 
@@ -88,6 +135,22 @@ public class UpdateService
         if (_mgr != null && _pending != null)
         {
             _mgr.ApplyUpdatesAndRestart(_pending);
+            return;
+        }
+
+        if (OperatingSystem.IsLinux() && !string.IsNullOrEmpty(_linuxDownloadedPath)
+            && File.Exists(_linuxDownloadedPath))
+        {
+            try
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                {
+                    FileName = _linuxDownloadedPath,
+                    UseShellExecute = true,
+                });
+                Environment.Exit(0);
+            }
+            catch (Exception ex) { CrashHandler.WriteEntry("UpdateService.ApplyLinuxAppImage", ex); }
             return;
         }
 

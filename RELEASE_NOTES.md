@@ -1,4 +1,14 @@
-﻿# **2027.2.8**
+﻿# **2027.2.9**
+
+## Fixed Bugs
+* Linux auto-update now downloads the matching AppImage from the GitHub release and restarts into it instead of only opening the release page.
+
+## Internal
+* The Linux updater stores downloaded AppImages under the user's VRCNext updates directory and preserves executable permissions.
+
+---
+
+# **2027.2.8**
 
 ## Fixed Bugs
 * Hardened the JavaScript-to-C# message boundary so VRChat account mutations require an active login.
