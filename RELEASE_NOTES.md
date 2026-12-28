@@ -1,4 +1,17 @@
-﻿# **2027.2.7**
+﻿# **2027.2.8**
+
+## Fixed Bugs
+* Hardened the JavaScript-to-C# message boundary so VRChat account mutations require an active login.
+* Invalid VRChat status keys, world/group IDs and oversized batch-invite requests are rejected before they reach the API.
+* Avatar image uploads now validate the destination URL before sending bytes to the CDN.
+* Added local HTTP security headers and a Content Security Policy to reduce the impact of frontend injection issues.
+* Removed dynamic `eval()` from the Pins cache lookup.
+
+## Changes
+
+---
+
+# **2027.2.7**
 
 ## Changes
 * Added a **Date & Time Format** card to **Settings > Appearance**. Choose a custom date order / weekday / day / month / year / separator and a 12- or 24-hour time, or follow the Windows system format.
