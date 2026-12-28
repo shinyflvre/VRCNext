@@ -1536,9 +1536,10 @@ public partial class AppShell
         // embed. Everything else (scripts/objects/connect) is blocked.
         ctx.Response.Headers["Content-Security-Policy"] =
             "default-src 'self' https://i.vrchat.com; " +
+            "script-src 'self' 'unsafe-inline' 'unsafe-eval'; " +
             "img-src 'self' https://i.vrchat.com https://*.vrchat.com https://i.vrchatcloud.com; " +
             "frame-src https://www.youtube-nocookie.com; " +
-            "style-src 'self'; " +
+            "style-src 'self' 'unsafe-inline'; " +
             "media-src 'self' https://i.vrchat.com; " +
             "connect-src 'self'; " +
             "object-src 'none'; base-uri 'none'";
