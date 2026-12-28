@@ -1,4 +1,4 @@
-﻿# **2027.2.9**
+﻿# **2027.2.10**
 
 ## Fixed Bugs
 * Linux auto-update now downloads the matching AppImage from the GitHub release and restarts into it instead of only opening the release page.
