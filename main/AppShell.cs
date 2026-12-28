@@ -1535,12 +1535,12 @@ public partial class AppShell
         // VRChat's public file CDN for <img> thumbnails, and the youtube-nocookie
         // embed. Everything else (scripts/objects/connect) is blocked.
         ctx.Response.Headers["Content-Security-Policy"] =
-            "default-src 'self' https://i.vrchat.com; " +
+            "default-src 'self' https://i.vrchat.cloud; " +
             "script-src 'self' 'unsafe-inline' 'unsafe-eval'; " +
-            "img-src 'self' https://i.vrchat.com https://*.vrchat.com https://i.vrchatcloud.com; " +
+            "img-src 'self' https://*.vrchat.cloud https://*.vrchat.com https://i.vrchat.com https://i.vrchatcloud.com; " +
             "frame-src https://www.youtube-nocookie.com; " +
             "style-src 'self' 'unsafe-inline'; " +
-            "media-src 'self' https://i.vrchat.com; " +
+            "media-src 'self' https://*.vrchat.cloud; " +
             "connect-src 'self'; " +
             "object-src 'none'; base-uri 'none'";
         ctx.Response.Headers["X-Content-Type-Options"] = "nosniff";
