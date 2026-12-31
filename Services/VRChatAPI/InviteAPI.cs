@@ -330,7 +330,7 @@ public class InviteAPI(VRChatApiService ctx)
             else
             {
                 var realSlot = vSlot - 12;
-                var payload  = new JObject { ["messageSlot"] = realSlot };
+                var payload  = new JObject { ["requestSlot"] = realSlot };
                 var content  = new StringContent(payload.ToString(), Encoding.UTF8, "application/json");
                 resp = await ctx._http.PostAsync($"{VRChatApiService.BASE}/requestInvite/{userId}", content);
                 body = await resp.Content.ReadAsStringAsync();
@@ -489,7 +489,7 @@ public class InviteAPI(VRChatApiService ctx)
             else
             {
                 var realSlot = vSlot - 12;
-                var payload  = new JObject { ["messageSlot"] = realSlot };
+                var payload  = new JObject { ["requestSlot"] = realSlot };
                 var content  = new StringContent(payload.ToString(), Encoding.UTF8, "application/json");
                 resp = await ctx._http.PostAsync($"{VRChatApiService.BASE}/requestInvite/{userId}", content);
                 body = await resp.Content.ReadAsStringAsync();

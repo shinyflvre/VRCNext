@@ -709,6 +709,7 @@ public class AppSettings
 
     // Notification V2 endpoint support (set false if account gets 404, persists across sessions)
     public bool NotifV2Supported { get; set; } = true;
+    public bool NotifV2EndpointMigrated { get; set; } = false;
 
     // Fast Fetch Cache
     public bool FfcEnabled { get; set; } = true;

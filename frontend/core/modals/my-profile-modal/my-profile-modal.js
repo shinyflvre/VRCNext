@@ -1544,7 +1544,7 @@ function _mypThemeSection() {
     if (typeof profileThemeStripes !== 'function') return '';
     const u = currentVrcUser || {};
     const themes = Array.isArray(u.themes) ? u.themes : [];
-    const cur = u.themeId || '';
+    const cur = u.themeId && u.themeId !== 'default' ? u.themeId : '';
 
     const noneCell = `<div class="pd-cell${!cur ? ' pd-sel' : ''}" onclick="setActiveProfileTheme('')"><div class="pd-none"><span class="msi">block</span></div><div class="pd-name">${t('profiles.deco.none', 'None')}</div></div>`;
 

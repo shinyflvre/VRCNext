@@ -285,17 +285,47 @@ public class UsersAPI(VRChatApiService ctx)
         return System.Text.RegularExpressions.Regex.IsMatch(hex, "^[0-9a-f]{6}$") ? hex : "";
     }
 
+    private static void SetColorIfValid(JObject body, string key, string? value)
+    {
+        var hex = NormalizeThemeColor(value);
+        if (hex.Length > 0) body[key] = hex;
+    }
+
+    public static JObject BuildProfileBackgroundBody(string kind, string? textureId, string? gradientTop, string? gradientBottom)
+    {
+        var body = new JObject { ["backgroundType"] = kind };
+        if (kind == "texture")
+            body["backgroundTextureId"] = textureId ?? "";
+        else if (kind == "gradient")
+        {
+            SetColorIfValid(body, "backgroundGradientTop", gradientTop);
+            SetColorIfValid(body, "backgroundGradientBottom", gradientBottom);
+        }
+        return body;
+    }
+
+    public Task<JObject?> SetActiveProfileThemeAsync(string userId, string? themeId) =>
+        UpdateProfileAppearanceAsync(userId, new JObject { ["themeId"] = string.IsNullOrEmpty(themeId) ? "default" : themeId });
+
     public async Task<JObject?> CreateProfileThemeAsync(string name, string button, string icon, string subtext)
     {
         if (!ctx.IsLoggedIn) return null;
         try
         {
+            var buttonHex  = NormalizeThemeColor(button);
+            var iconHex    = NormalizeThemeColor(icon);
+            var subtextHex = NormalizeThemeColor(subtext);
+            if (buttonHex.Length == 0 || iconHex.Length == 0 || subtextHex.Length == 0)
+            {
+                ctx.Log("CreateProfileTheme: skipped, every color must be six hex digits");
+                return null;
+            }
             var body = new JObject
             {
                 ["name"]         = name,
-                ["buttonColor"]  = NormalizeThemeColor(button),
-                ["iconColor"]    = NormalizeThemeColor(icon),
-                ["subtextColor"] = NormalizeThemeColor(subtext),
+                ["buttonColor"]  = buttonHex,
+                ["iconColor"]    = iconHex,
+                ["subtextColor"] = subtextHex,
             };
             var content = new StringContent(body.ToString(), Encoding.UTF8, "application/json");
             var resp = await ctx._http.PostAsync($"{VRChatApiService.BASE}/profile/theme", content);
@@ -314,12 +344,12 @@ public class UsersAPI(VRChatApiService ctx)
         {
             var body = new JObject
             {
-                ["themeId"]      = themeId,
-                ["name"]         = name,
-                ["buttonColor"]  = NormalizeThemeColor(button),
-                ["iconColor"]    = NormalizeThemeColor(icon),
-                ["subtextColor"] = NormalizeThemeColor(subtext),
+                ["themeId"] = themeId,
+                ["name"]    = name,
             };
+            SetColorIfValid(body, "buttonColor",  button);
+            SetColorIfValid(body, "iconColor",    icon);
+            SetColorIfValid(body, "subtextColor", subtext);
             var content = new StringContent(body.ToString(), Encoding.UTF8, "application/json");
             var resp = await ctx._http.PutAsync($"{VRChatApiService.BASE}/profile/theme/{Uri.EscapeDataString(themeId)}", content);
             var text = await resp.Content.ReadAsStringAsync();
@@ -358,10 +388,9 @@ public class UsersAPI(VRChatApiService ctx)
         if (!ctx.IsLoggedIn) return false;
         try
         {
-            var url = string.IsNullOrEmpty(emojiId)
-                ? $"{VRChatApiService.BASE}/users/{userId}/boop"
-                : $"{VRChatApiService.BASE}/users/{userId}/boop?emojiId={Uri.EscapeDataString(emojiId)}";
-            var resp = await ctx._http.PostAsync(url, new StringContent("{}", Encoding.UTF8, "application/json"));
+            var url = $"{VRChatApiService.BASE}/users/{userId}/boop";
+            var body = string.IsNullOrEmpty(emojiId) ? new JObject() : new JObject { ["emojiId"] = emojiId };
+            var resp = await ctx._http.PostAsync(url, new StringContent(body.ToString(Formatting.None), Encoding.UTF8, "application/json"));
             ctx.Log($"SendBoop({userId}): {(int)resp.StatusCode}");
             return resp.IsSuccessStatusCode;
         }

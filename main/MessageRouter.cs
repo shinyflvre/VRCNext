@@ -888,7 +888,7 @@ public partial class AppShell
                     var actSelf = _core.VrcApi.CurrentUserId;
                     _ = Task.Run(async () =>
                     {
-                        var res = await _core.Users.UpdateProfileAppearanceAsync(actSelf, new JObject { ["themeId"] = actId });
+                        var res = await _core.Users.SetActiveProfileThemeAsync(actSelf, actId);
                         Invoke(() => SendToJS("vrcActiveProfileThemeSet", new { success = res != null, themeId = actId }));
                     });
                     break;
@@ -897,15 +897,10 @@ public partial class AppShell
                 case "vrcUpdateProfileBackground":
                 {
                     var bgKind = msg["backgroundType"]?.ToString() ?? "default";
-                    var bgBody = new JObject { ["backgroundType"] = bgKind };
-                    if (bgKind == "texture")
-                        bgBody["backgroundTextureId"] = msg["backgroundTextureId"]?.ToString() ?? "";
-                    else if (bgKind == "gradient")
-                    {
-                        // VRChat expects bare hex, the picker hands us "#rrggbb".
-                        bgBody["backgroundGradientTop"]    = (msg["backgroundGradientTop"]?.ToString()    ?? "").TrimStart('#');
-                        bgBody["backgroundGradientBottom"] = (msg["backgroundGradientBottom"]?.ToString() ?? "").TrimStart('#');
-                    }
+                    var bgBody = UsersAPI.BuildProfileBackgroundBody(bgKind,
+                        msg["backgroundTextureId"]?.ToString(),
+                        msg["backgroundGradientTop"]?.ToString(),
+                        msg["backgroundGradientBottom"]?.ToString());
 
                     var bgSelfId = _core.VrcApi.CurrentUserId;
                     _ = Task.Run(async () =>

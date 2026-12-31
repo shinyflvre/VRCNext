@@ -351,6 +351,14 @@ public static class MigrationHelper
         settings.Save();
     }
 
+    public static void MigrateNotifV2Endpoint(AppSettings settings)
+    {
+        if (settings.NotifV2EndpointMigrated) return;
+        settings.NotifV2Supported = true;
+        settings.NotifV2EndpointMigrated = true;
+        settings.Save();
+    }
+
     public static void MigrateAutoStartApps(AppSettings settings)
     {
         if (settings.AutoStartAppsMigrated) return;

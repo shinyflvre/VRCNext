@@ -29,7 +29,7 @@ public class NotificationsAPI(VRChatApiService ctx)
         if (!ctx.IsLoggedIn || !ctx._notifV2Supported) return new JArray();
         try
         {
-            var resp = await ctx._http.GetAsync($"{VRChatApiService.BASE}/auth/user/notificationsV2?n=100");
+            var resp = await ctx._http.GetAsync($"{VRChatApiService.BASE}/notifications?limit=100");
             if (resp.IsSuccessStatusCode)
             {
                 var result = JArray.Parse(await resp.Content.ReadAsStringAsync());
@@ -99,9 +99,13 @@ public class NotificationsAPI(VRChatApiService ctx)
         if (!ctx.IsLoggedIn) return false;
         try
         {
-            var content = new StringContent("{}", Encoding.UTF8, "application/json");
-            var resp = await ctx._http.PutAsync($"{VRChatApiService.BASE}/auth/user/notifications/{notifId}/hide", content);
-            ctx.Log($"HideNotification {notifId}: {(int)resp.StatusCode}");
+            HttpResponseMessage resp;
+            if (isV2)
+                resp = await ctx._http.DeleteAsync($"{VRChatApiService.BASE}/notifications/{Uri.EscapeDataString(notifId)}");
+            else
+                resp = await ctx._http.PutAsync($"{VRChatApiService.BASE}/auth/user/notifications/{notifId}/hide",
+                    new StringContent("{}", Encoding.UTF8, "application/json"));
+            ctx.Log($"HideNotification {notifId}{(isV2 ? " (v2)" : "")}: {(int)resp.StatusCode}");
             return resp.IsSuccessStatusCode;
         }
         catch (Exception ex) { ctx.Log($"HideNotification exception: {ex.Message}"); return false; }
@@ -115,7 +119,27 @@ public class NotificationsAPI(VRChatApiService ctx)
             var content = new StringContent("{}", Encoding.UTF8, "application/json");
             var resp = await ctx._http.PutAsync($"{VRChatApiService.BASE}/auth/user/notifications/clear", content);
             ctx.Log($"ClearNotifications: {(int)resp.StatusCode}");
-            return resp.IsSuccessStatusCode;
+            var ok = resp.IsSuccessStatusCode;
+            if (ctx._notifV2Supported)
+            {
+                var respV2 = await ctx._http.DeleteAsync($"{VRChatApiService.BASE}/notifications");
+                ctx.Log($"ClearNotifications (v2): {(int)respV2.StatusCode}");
+                ok &= respV2.IsSuccessStatusCode;
+
+                var left = await GetNotificationsV2Async();
+                int deleted = 0, failed = 0;
+                foreach (var n in left.OfType<JObject>())
+                {
+                    if (n["canDelete"]?.Type == JTokenType.Boolean && !n["canDelete"]!.Value<bool>()) continue;
+                    var id = n["id"]?.ToString();
+                    if (string.IsNullOrEmpty(id)) continue;
+                    var r = await ctx._http.DeleteAsync($"{VRChatApiService.BASE}/notifications/{Uri.EscapeDataString(id)}");
+                    if (r.IsSuccessStatusCode) deleted++; else failed++;
+                }
+                if (deleted + failed > 0) ctx.Log($"ClearNotifications (v2 single): {deleted} deleted, {failed} failed");
+                ok &= failed == 0;
+            }
+            return ok;
         }
         catch (Exception ex) { ctx.Log($"ClearNotifications exception: {ex.Message}"); return false; }
     }

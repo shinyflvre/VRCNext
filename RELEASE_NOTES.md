@@ -13,3 +13,9 @@
 * Fixed Hypetrain Reward notifications showing an untranslated type name in the **Timeline**.
 * Fixed **Interacted the most with** on your own profile showing fewer encounters than you really had.
 * Fixed **Most Visited Worlds** on your own profile showing fewer visits than you really had.
+* Fixed group announcements, group events, badges and other newer VRChat notifications not loading when VRCNext starts.
+* Fixed deleted group notifications staying in the list until a restart.
+* Fixed choosing **None** as your profile theme.
+* Fixed chat messages sent through invite requests arriving without their text.
+* Fixed boops not sending the chosen emoji.
+* Fixed profile themes and gradient backgrounds failing to save when a color was empty.
