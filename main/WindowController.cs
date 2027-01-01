@@ -41,7 +41,7 @@ public class WindowController
     private const int SW_SHOWMAXIMIZED  = 3;
 
     /// <summary>
-    /// When true, minimize actions hide the window to the system tray instead.
+    /// When true, close actions hide the window to the system tray instead.
     /// No window style changes — animations and taskbar behaviour stay native.
     /// </summary>
     private static volatile bool _minimizeToTray;
@@ -93,7 +93,7 @@ public class WindowController
         const uint WM_NCCALCSIZE = 0x0083;
         const uint WM_NCHITTEST  = 0x0084;
         const uint WM_SYSCOMMAND = 0x0112;
-        const int  SC_MINIMIZE   = 0xF020;
+        const int  SC_CLOSE      = 0xF060;
 
         if (msg == WM_NCDESTROY)
         {
@@ -146,7 +146,7 @@ public class WindowController
         if (msg == WM_SYSCOMMAND && _minimizeToTray)
         {
             var sc = wParam.ToInt32() & 0xFFF0;
-            if (sc == SC_MINIMIZE || sc == 0xF060 /*SC_CLOSE*/)
+            if (sc == SC_CLOSE)
             {
                 ShowWindow(hWnd, SW_HIDE);
                 OnMinimized?.Invoke();
@@ -185,9 +185,9 @@ public class WindowController
     }
 
     /// <summary>
-    /// Enables or disables "minimize to tray" mode.
+    /// Enables or disables "close to tray" mode.
     /// Does NOT change any window styles — just sets a flag.
-    /// When active, minimize actions (JS button, Win+D, etc.) hide the window via SW_HIDE.
+    /// When active, close actions (X button, Alt+F4, taskbar "Close window") hide the window via SW_HIDE.
     /// </summary>
     public void SetHideFromTaskbar(bool hide)
     {
@@ -443,14 +443,7 @@ public class WindowController
         switch (action)
         {
             case "windowMinimize":
-                if (_minimizeToTray)
-                {
-                    HideWindow();
-#if WINDOWS
-                    OnMinimized?.Invoke(); // SW_HIDE does not send WM_SIZE
-#endif
-                }
-                else window.SetMinimized(true);
+                window.SetMinimized(true);
                 break;
             case "windowMaximize":
                 var nowMax = window.Maximized;
